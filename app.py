@@ -1,7 +1,7 @@
 # app.py — GUI + CLI สำหรับบีบอัด ~9MB
 import tkinter as tk
 from tkinter import filedialog, messagebox
-import subprocess, os, shlex, sys
+import subprocess, os, re, shlex, sys
 
 TARGET_FILESIZE_MB = 8.2
 AUDIO_BITRATE_KBPS = 128
@@ -40,6 +40,20 @@ def get_video_duration(ffprobe_path, input_filepath):
                        creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
     return float(r.stdout.strip())
 
+def parse_ffmpeg_time(line):
+    # แปลงบรรทัด progress ของ ffmpeg (time=HH:MM:SS.ms) เป็นวินาที; คืน None ถ้าไม่พบ
+    match = re.search(r'time=([0-9:.]+)', line)
+    if not match:
+        return None
+    parts = match.group(1).split(':')
+    if len(parts) == 3:
+        h, m, s = int(parts[0]), int(parts[1]), float(parts[2])
+    elif len(parts) == 2:
+        h, m, s = 0, int(parts[0]), float(parts[1])
+    else:
+        h, m, s = 0, 0, float(parts[0])
+    return h*3600 + m*60 + s
+
 def build_ffmpeg_command(ffmpeg_path, input_file, output_file, duration,
                          target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS):
     # ตรวจสอบบิตเรตและสร้างคำสั่ง FFmpeg (ใช้ร่วมกันทั้ง GUI/CLI/compress_once)
@@ -62,72 +76,66 @@ def compress_once(ffmpeg_path, ffprobe_path, input_file, output_file,
                    creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
     return os.path.getsize(output_file)/(1024*1024)
 
+def show_compress_progress(ffmpeg_cmd, duration, parent=None):
+    # หน้าต่าง progress ใช้ร่วมกันทั้งโหมด GUI (parent=หน้าต่างหลัก) และ CLI (parent=None)
+    # thread อ่าน stdout อย่างเดียว ส่วน widget อัปเดตจาก main thread ผ่าน after()
+    # (Tkinter ไม่ thread-safe) คืนค่า True ถ้าผู้ใช้กดยกเลิก
+    import threading
+    from tkinter import ttk
+    win = tk.Tk() if parent is None else tk.Toplevel(parent)
+    win.title("กำลังบีบอัด…")
+    win.geometry("350x120")
+    win.resizable(False, False)
+    header_frame = tk.Frame(win)
+    header_frame.pack(fill='x', pady=(8,0), padx=8)
+    tk.Label(header_frame, text="กำลังบีบอัด…", font=("Arial", 12)).pack(side='left')
+    state = {'cancelled': False, 'proc': None, 'percent': None, 'done': False}
+    def on_cancel():
+        state['cancelled'] = True
+        if state['proc']:
+            state['proc'].terminate()
+    cancel_btn = tk.Button(header_frame, text="ยกเลิก", command=on_cancel)
+    cancel_btn.pack(side='right')
+    pb = ttk.Progressbar(win, orient="horizontal", length=300, mode="indeterminate")
+    pb.pack(pady=10, padx=10)
+    percent_label = tk.Label(win, text="")
+    percent_label.pack()
+    pb.start(10)
+    def run_ffmpeg():
+        creationflags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
+        state['proc'] = subprocess.Popen(ffmpeg_cmd, stdout=subprocess.PIPE,
+                                         stderr=subprocess.STDOUT, text=True,
+                                         creationflags=creationflags)
+        for line in state['proc'].stdout:
+            sec = parse_ffmpeg_time(line)
+            if sec is not None and duration > 0:
+                state['percent'] = int((sec/duration)*100)
+            if state['cancelled']:
+                state['proc'].terminate()
+                break
+        state['proc'].wait()
+        state['done'] = True
+    def poll():
+        if state['done'] or state['cancelled']:
+            pb.stop()  # หยุด timer ของ indeterminate ก่อน ไม่งั้น Tcl ฟ้อง "application has been destroyed"
+            win.destroy()
+            return
+        if state['percent'] is not None:
+            pb.stop()
+            pb.config(mode="determinate", maximum=100)
+            pb['value'] = state['percent']
+            percent_label.config(text=f"{state['percent']}%")
+        win.after(100, poll)
+    threading.Thread(target=run_ffmpeg, daemon=True).start()
+    win.grab_set()
+    win.after(100, poll)
+    if parent is None:
+        win.mainloop()
+    else:
+        parent.wait_window(win)
+    return state['cancelled']
+
 class App:
-    def show_progress_popup(self, ffmpeg_cmd, duration):
-        import threading, re, subprocess
-        from tkinter import ttk
-        cancelled = False
-        ffmpeg_proc = None
-        popup = tk.Toplevel(self.m)
-        popup.title("กำลังบีบอัด…")
-        popup.geometry("350x120")
-        popup.resizable(False, False)
-        header_frame = tk.Frame(popup)
-        header_frame.pack(fill='x', pady=(8,0), padx=8)
-        tk.Label(header_frame, text="กำลังบีบอัด…", font=("Arial", 12)).pack(side='left')
-        def on_cancel():
-            nonlocal cancelled, ffmpeg_proc
-            cancelled = True
-            if ffmpeg_proc:
-                ffmpeg_proc.terminate()
-            popup.destroy()
-        cancel_btn = tk.Button(header_frame, text="ยกเลิก", command=on_cancel)
-        cancel_btn.pack(side='right')
-        pb = ttk.Progressbar(popup, orient="horizontal", length=300, mode="indeterminate")
-        pb.pack(pady=10, padx=10)
-        percent_label = tk.Label(popup, text="")
-        percent_label.pack()
-        pb.start(10)
-        def run_ffmpeg():
-            nonlocal ffmpeg_proc, cancelled
-            creationflags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-            ffmpeg_proc = subprocess.Popen(ffmpeg_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=creationflags)
-            time_re = re.compile(r'time=([0-9:.]+)')
-            last_percent = 0
-            while True:
-                if ffmpeg_proc.stdout is not None:
-                    line = ffmpeg_proc.stdout.readline()
-                else:
-                    break
-                if not line:
-                    break
-                match = time_re.search(line)
-                if match and duration > 0:
-                    t = match.group(1)
-                    h, m, s = 0, 0, 0
-                    parts = t.split(':')
-                    if len(parts) == 3:
-                        h, m, s = int(parts[0]), int(parts[1]), float(parts[2])
-                    elif len(parts) == 2:
-                        m, s = int(parts[0]), float(parts[1])
-                    else:
-                        s = float(parts[0])
-                    sec = h*3600 + m*60 + s
-                    percent = int((sec/duration)*100)
-                    pb.config(mode="determinate", maximum=100)
-                    pb.stop()
-                    pb['value'] = percent
-                    percent_label.config(text=f"{percent}%")
-                    last_percent = percent
-                popup.update()
-                if cancelled:
-                    break
-            ffmpeg_proc.wait()
-            popup.destroy()
-        threading.Thread(target=run_ffmpeg, daemon=True).start()
-        popup.grab_set()
-        self.m.wait_window(popup)
-        self.cancelled = cancelled
     def __init__(self, m):
         self.m=m
         m.title("โปรแกรมบีบอัดวิดีโอ (~9MB)")
@@ -169,8 +177,8 @@ class App:
         try:
             dur = get_video_duration(self.ffprobe_path, i)
             ffmpeg_cmd = build_ffmpeg_command(self.ffmpeg_path, i, o, dur)
-            self.show_progress_popup(ffmpeg_cmd, dur)
-            if not self.cancelled:
+            cancelled = show_compress_progress(ffmpeg_cmd, dur, parent=self.m)
+            if not cancelled:
                 mb = os.path.getsize(o) / (1024 * 1024)
                 self.status.set(f"เสร็จสิ้น: {mb:.2f} MB"); messagebox.showinfo("OK", f"{o}\n{mb:.2f} MB")
             else:
@@ -191,72 +199,9 @@ def cli_entry(p):
     name,_=os.path.splitext(fn)
     out=os.path.join(d,f"{name}_compressed_9mb.mp4")  # สร้างชื่อไฟล์ผลลัพธ์
     try:
-        import threading, re, subprocess
-        import tkinter as tk
-        from tkinter import ttk, messagebox
         dur = get_video_duration(fp, p)
         ffmpeg_cmd = build_ffmpeg_command(ff, p, out, dur)  # ตรวจสอบบิตเรตก่อนเริ่ม (เหมือนโหมด GUI)
-        cancelled = False
-        ffmpeg_proc = None
-        root = tk.Tk()
-        root.title("กำลังบีบอัด…")
-        root.geometry("350x120")
-        root.resizable(False, False)
-        header_frame = tk.Frame(root)
-        header_frame.pack(fill='x', pady=(8,0), padx=8)
-        tk.Label(header_frame, text="กำลังบีบอัด…", font=("Arial", 12)).pack(side='left')
-        def on_cancel():
-            nonlocal cancelled, ffmpeg_proc
-            cancelled = True
-            if ffmpeg_proc:
-                ffmpeg_proc.terminate()
-            root.destroy()
-        cancel_btn = tk.Button(header_frame, text="ยกเลิก", command=on_cancel)
-        cancel_btn.pack(side='right')
-        pb = ttk.Progressbar(root, orient="horizontal", length=300, mode="indeterminate")
-        pb.pack(pady=10, padx=10)
-        percent_label = tk.Label(root, text="")
-        percent_label.pack()
-        pb.start(10)
-        def run_ffmpeg():
-            nonlocal ffmpeg_proc, cancelled
-            creationflags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-            ffmpeg_proc = subprocess.Popen(ffmpeg_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=creationflags)
-            time_re = re.compile(r'time=([0-9:.]+)')
-            last_percent = 0
-            while True:
-                if ffmpeg_proc.stdout is not None:
-                    line = ffmpeg_proc.stdout.readline()
-                else:
-                    break
-                if not line:
-                    break
-                match = time_re.search(line)
-                if match and dur > 0:
-                    t = match.group(1)
-                    h, m, s = 0, 0, 0
-                    parts = t.split(':')
-                    if len(parts) == 3:
-                        h, m, s = int(parts[0]), int(parts[1]), float(parts[2])
-                    elif len(parts) == 2:
-                        m, s = int(parts[0]), float(parts[1])
-                    else:
-                        s = float(parts[0])
-                    sec = h*3600 + m*60 + s
-                    percent = int((sec/dur)*100)
-                    pb.config(mode="determinate", maximum=100)
-                    pb.stop()
-                    pb['value'] = percent
-                    percent_label.config(text=f"{percent}%")
-                    last_percent = percent
-                root.update()
-                if cancelled:
-                    break
-            ffmpeg_proc.wait()
-            root.destroy()
-        threading.Thread(target=run_ffmpeg, daemon=True).start()
-        root.grab_set()
-        root.mainloop()
+        cancelled = show_compress_progress(ffmpeg_cmd, dur)
         if not cancelled:
             mb = os.path.getsize(out) / (1024 * 1024)
             print(f"OK: {out} ({mb:.2f} MB)")
