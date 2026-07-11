@@ -40,18 +40,23 @@ def get_video_duration(ffprobe_path, input_filepath):
                        creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
     return float(r.stdout.strip())
 
+def build_ffmpeg_command(ffmpeg_path, input_file, output_file, duration,
+                         target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS):
+    # ตรวจสอบบิตเรตและสร้างคำสั่ง FFmpeg (ใช้ร่วมกันทั้ง GUI/CLI/compress_once)
+    v_kbps = calculate_video_bitrate(duration, target_mb, audio_kbps)
+    if v_kbps <= 0:
+        raise RuntimeError("วิดีโอยาวเกินไปสำหรับงบขนาดไฟล์/เสียงปัจจุบัน")
+    if v_kbps < MIN_VIDEO_BITRATE_KBPS:
+        print(f"[เตือน] บิตเรตวิดีโอต่ำมาก: {v_kbps:.2f} kbps")
+    return [ffmpeg_path,'-y','-i',input_file,'-c:v','libx264','-b:v',f'{int(v_kbps)}k',
+            '-preset','medium','-vsync','0','-c:a','aac','-b:a',f'{int(audio_kbps)}k', output_file]
+
 def compress_once(ffmpeg_path, ffprobe_path, input_file, output_file,
                   target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS):
     if not os.path.exists(input_file):
         raise FileNotFoundError(input_file)
     dur = get_video_duration(ffprobe_path, input_file)
-    v_kbps = calculate_video_bitrate(dur, target_mb, audio_kbps)
-    if v_kbps <= 0:
-        raise RuntimeError("วิดีโอยาวเกินไปสำหรับงบขนาดไฟล์/เสียงปัจจุบัน")
-    if v_kbps < MIN_VIDEO_BITRATE_KBPS:
-        print(f"[เตือน] บิตเรตวิดีโอต่ำมาก: {v_kbps:.2f} kbps")
-    cmd = [ffmpeg_path,'-y','-i',input_file,'-c:v','libx264','-b:v',f'{int(v_kbps)}k',
-           '-preset','medium','-vsync','0','-c:a','aac','-b:a',f'{int(audio_kbps)}k', output_file]
+    cmd = build_ffmpeg_command(ffmpeg_path, input_file, output_file, dur, target_mb, audio_kbps)
     print("FFmpeg:", shlex.join(cmd))
     subprocess.run(cmd, capture_output=True, text=True, check=True,
                    creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
@@ -163,13 +168,7 @@ class App:
         self.status.set("สถานะ: กำลังบีบอัด...")
         try:
             dur = get_video_duration(self.ffprobe_path, i)
-            v_kbps = calculate_video_bitrate(dur)
-            if v_kbps <= 0:
-                raise RuntimeError("วิดีโอยาวเกินไปสำหรับงบขนาดไฟล์/เสียงปัจจุบัน")
-            if v_kbps < MIN_VIDEO_BITRATE_KBPS:
-                print(f"[เตือน] บิตเรตวิดีโอต่ำมาก: {v_kbps:.2f} kbps")
-            ffmpeg_cmd = [self.ffmpeg_path, '-y', '-i', i, '-c:v', 'libx264', '-b:v', f'{int(v_kbps)}k',
-                         '-preset', 'medium', '-vsync', '0', '-c:a', 'aac', '-b:a', f'{int(AUDIO_BITRATE_KBPS)}k', o]
+            ffmpeg_cmd = build_ffmpeg_command(self.ffmpeg_path, i, o, dur)
             self.show_progress_popup(ffmpeg_cmd, dur)
             if not self.cancelled:
                 mb = os.path.getsize(o) / (1024 * 1024)
@@ -196,9 +195,7 @@ def cli_entry(p):
         import tkinter as tk
         from tkinter import ttk, messagebox
         dur = get_video_duration(fp, p)
-        v_kbps = calculate_video_bitrate(dur)
-        ffmpeg_cmd = [ff, '-y', '-i', p, '-c:v', 'libx264', '-b:v', f'{int(v_kbps)}k',
-                     '-preset', 'medium', '-vsync', '0', '-c:a', 'aac', '-b:a', f'{int(AUDIO_BITRATE_KBPS)}k', out]
+        ffmpeg_cmd = build_ffmpeg_command(ff, p, out, dur)  # ตรวจสอบบิตเรตก่อนเริ่ม (เหมือนโหมด GUI)
         cancelled = False
         ffmpeg_proc = None
         root = tk.Tk()
@@ -273,6 +270,10 @@ def cli_entry(p):
             sys.exit(1)
     except Exception as e:
         print("ERR:",e)
+        # แสดง dialog ด้วย เพราะผู้ใช้คลิกขวา/ลากไฟล์มองไม่เห็น console
+        err_root = tk.Tk(); err_root.withdraw()
+        messagebox.showerror("Error", str(e))
+        err_root.destroy()
         sys.exit(2)
 
 if __name__=="__main__":
