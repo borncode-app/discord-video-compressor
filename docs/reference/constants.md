@@ -10,7 +10,7 @@ The application has three core constants that control compression behavior. Unde
 
 ## Context Snapshot
 
-- Constants are defined at the top of `app.py` (lines 6-8)
+- Constants are defined at the top of `app.py`
 - All calculations derive from these three values
 - Changing any constant affects output quality, file size, or error behavior
 - FFmpeg command parameters are hardcoded but well-documented
@@ -37,6 +37,15 @@ The application has three core constants that control compression behavior. Unde
 | `AUDIO_BITRATE_KBPS` | 128 | `app.py` line 7 | Constant audio bitrate in kbps |
 | `MIN_VIDEO_BITRATE_KBPS` | 64 | `app.py` line 8 | Minimum video bitrate warning threshold |
 | `MAX_WARN_DURATION_SECONDS` | 300 | `app.py` line 9 | Ask the user before compressing a video longer than 5 minutes |
+| `COPY_MAX_BYTES` | 9.5 MiB | `app.py` | Inputs at or below this are copied/remuxed, not encoded |
+
+### Speed selection
+
+`detect_h264_encoder()` runs one 256x144 test frame through `h264_nvenc`; success selects NVENC
+(`-preset p1`), failure falls back to `libx264 -preset faster`. `BORNCODE_ENCODER=nvenc|x264`
+overrides detection. `fast_mode` (GUI checkbox or `--fast`) adds
+`scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease` and `-r 30`.
+`should_copy_source()` skips encoding for inputs at or below `COPY_MAX_BYTES`.
 
 ### Warning threshold
 

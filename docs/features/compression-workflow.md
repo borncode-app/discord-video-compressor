@@ -6,12 +6,14 @@
 
 ## Overview
 
-The core feature takes an input video, calculates the optimal video bitrate to hit ~8.2 MB, executes FFmpeg with that bitrate, and shows real-time progress with a cancel button. Cancelling stops FFmpeg and removes the unfinished output. The workflow is identical in GUI and CLI modes — only the window setup differs.
+The core feature takes an input video, calculates the optimal video bitrate to hit ~8.2 MB, executes FFmpeg with that bitrate, and shows real-time progress with a cancel button. Files under 9.5 MB are copied/remuxed instead. The encoder is NVENC when available, otherwise x264 `faster`; Fast mode adds 720p/30. Cancelling stops FFmpeg and removes the unfinished output. The workflow is identical in GUI and CLI modes - only the window setup differs.
 
 ## Context Snapshot
 
 - Target output: ~8.2 MB (safety margin under Discord's 10 MB limit)
 - Single-pass encoding (not 2-pass) for speed
+- Encoder: NVENC p1 when available, x264 `faster` fallback
+- Inputs ≤ 9.5 MiB: copy/remux, no lossy pass
 - H.264 video + AAC audio in MP4 container
 - Bitrate calculation is approximate — actual output may vary 5-15%
 

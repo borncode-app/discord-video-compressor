@@ -90,7 +90,8 @@ discord-video-compressor/
 
 ```bash
 python app.py                              # run GUI mode
-python app.py "path/to/video.mp4"          # run CLI mode
+python app.py "path/to/video.mp4"          # run CLI mode (auto NVENC/x264)
+python app.py --fast "path/to/video.mp4"   # CLI, 720p / 30 fps
 python -m PyInstaller VideoCompressor9MB.spec  # build executable (dist/app.exe)
 rust-anything gate rust/parse-ffmpeg-time-rs  # verify the Rust port
 ```

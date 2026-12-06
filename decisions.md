@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-07: Auto NVENC, Fast mode, and copy the already-small
+
+- **Decision**: Select `h264_nvenc` when a one-frame test encode succeeds, otherwise `libx264 -preset faster`. Add an opt-in Fast mode (720p / 30 fps) in the GUI and `--fast` in the CLI. Inputs at or below 9.5 MiB are copied (MP4) or remuxed (`-c copy`) without re-encoding. Use the final BornCode logo with the play mark.
+- **Why**: The encoder is the real speed lever; measured 3.03x for NVENC p1 and 3.1x with Fast mode versus the old medium preset. A file already under the Discord limit does not need a lossy pass at all. The Rust parser only removes progress-loop overhead.
+- **Impact**: NVENC output can slightly overshoot 8.2 MB (benchmark 8.48 MB) but stays under 10 MB. `BORNCODE_ENCODER=nvenc|x264` overrides detection; `BORNCODE_FAST=1` enables Fast mode for right-click runs. Copy path bypasses the 5-minute warning because there is no encode.
+
+---
+
 ## 2026-12-06: BornCode rebrand, English UI, and `faster` preset
 
 - **Decision**: Rebrand the app as **BornCode Compress** (logo, icon, colours, installer, MSIX assets), switch all UI/CLI strings to English, and change the x264 preset from `medium` to `faster`. The Explorer item stays the short, functional `Compress to ~9MB` so the menu stays compact.

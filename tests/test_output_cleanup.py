@@ -26,6 +26,6 @@ def test_compress_once_failure_removes_the_partial_output(tmp_path):
     with patch('app.get_video_duration', return_value=60.0), \
          patch('app.subprocess.run', side_effect=subprocess.CalledProcessError(1, 'ffmpeg')):
         with pytest.raises(subprocess.CalledProcessError):
-            compress_once("ffmpeg", "ffprobe", str(source), str(output))
+            compress_once("ffmpeg", "ffprobe", str(source), str(output), copy_if_small=False)
 
     assert not output.exists()

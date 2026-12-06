@@ -21,7 +21,10 @@
 | `Output video` | `app.py` | Output label |
 | `Save location` | `app.py` | Output button |
 | `Compress to ~9MB` | `app.py` | Primary button |
+| `Fast mode (720p · 30 fps)` | `app.py` | Optional checkbox |
 | `Status: Ready` | `app.py` | Initial status |
+| `Status: Already under 10 MB — copying…` | `app.py` | Copy fast path |
+| `Status: Compressing with NVENC…` / `x264` | `app.py` | Encoder in status |
 | `Status: Compressing…` | `app.py` | While FFmpeg runs |
 | `Finished: {mb:.2f} MB` | `app.py` | Success status |
 | `Compression cancelled` | `app.py` | Cancel status |
@@ -33,6 +36,8 @@
 | `BornCode • Incomplete information` | `app.py` | Missing file title |
 | `Please choose both a source and an output file.` | `app.py` | Missing file message |
 | `BornCode • Compression successful` | `app.py` | Success title |
+| `BornCode • Already small enough` | `app.py` | Copy fast path title |
+| `Copied without re-encoding.` | `app.py` | Copy fast path body |
 | `BornCode • FFmpeg error` | `app.py` | FFmpeg failure title |
 | `BornCode • Error` | `app.py` | Generic error title |
 | `FFmpeg/ffprobe not found` | `app.py` | Missing dependency |
@@ -71,6 +76,8 @@
 | `[Warning] Very low video bitrate: {v_kbps:.2f} kbps` | Low bitrate warning |
 | `Cancelled: user declined a video over 5 minutes` | Warning declined, exit 1 |
 | `OK: {out} ({mb:.2f} MB)` | Success, exit 0 |
+| `OK (copied, no re-encode): {out} ({mb:.2f} MB)` | Input already under 9.5 MB |
+| `Encoder: NVENC` / `Encoder: NVENC (fast 720p/30)` / `Encoder: x264` | Encoder line |
 | `Compression cancelled` | Cancelled in progress, exit 1 |
 | `ERR: {e}` | Failure, exit 2 |
 

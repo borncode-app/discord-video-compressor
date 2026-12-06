@@ -2,12 +2,15 @@
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from tkinter import font as tkfont
-import subprocess, os, re, shlex, sys, time
+import subprocess, os, re, shlex, sys, time, shutil
 
 TARGET_FILESIZE_MB = 8.2
 AUDIO_BITRATE_KBPS = 128
 MIN_VIDEO_BITRATE_KBPS = 64
 MAX_WARN_DURATION_SECONDS = 300  # 5 minutes: ask before compressing a long video
+COPY_MAX_BYTES = int(9.5 * 1024 * 1024)  # already under Discord's 10 MB limit: copy instead of encode
+
+_ENCODER_CACHE = {}
 
 # BornCode — soft glass, blue and white (see DESIGN.md)
 BRAND_BLUE = "#2D4799"
@@ -124,16 +127,62 @@ def confirm_long_video(duration, parent=None):
         return messagebox.askyesno("BornCode • Video over 5 minutes", message, parent=parent)
     return messagebox.askyesno("BornCode • Video over 5 minutes", message)
 
+def detect_h264_encoder(ffmpeg_path):
+    # Auto: use NVENC when a tiny test encode succeeds, else x264. BORNCODE_ENCODER=nvenc|x264 forces.
+    forced = os.environ.get("BORNCODE_ENCODER", "auto").lower()
+    if forced in ("nvenc", "h264_nvenc"):
+        return "h264_nvenc"
+    if forced in ("x264", "libx264"):
+        return "libx264"
+    if ffmpeg_path in _ENCODER_CACHE:
+        return _ENCODER_CACHE[ffmpeg_path]
+    encoder = "libx264"
+    try:
+        probe = subprocess.run(
+            [ffmpeg_path, "-hide_banner", "-loglevel", "error",
+             "-f", "lavfi", "-i", "color=black:s=256x144:r=1", "-frames:v", "1",
+             "-c:v", "h264_nvenc", "-f", "null", "-"],
+            capture_output=True, text=True, timeout=15,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0,
+        )
+        if probe.returncode == 0:
+            encoder = "h264_nvenc"
+    except Exception:
+        encoder = "libx264"
+    _ENCODER_CACHE[ffmpeg_path] = encoder
+    return encoder
+
+def encoder_label(encoder):
+    return "NVENC" if encoder == "h264_nvenc" else "x264"
+
+def should_copy_source(input_file):
+    # A file already under the Discord limit does not need a lossy re-encode.
+    try:
+        return os.path.getsize(input_file) <= COPY_MAX_BYTES
+    except OSError:
+        return False
+
 def build_ffmpeg_command(ffmpeg_path, input_file, output_file, duration,
-                         target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS):
+                         target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS,
+                         encoder="libx264", fast_mode=False):
     # Validate the bitrate and build the FFmpeg command (shared by GUI/CLI/compress_once)
     v_kbps = calculate_video_bitrate(duration, target_mb, audio_kbps)
     if v_kbps <= 0:
         raise RuntimeError("Video is too long for the current file size / audio budget")
     if v_kbps < MIN_VIDEO_BITRATE_KBPS:
         print(f"[Warning] Very low video bitrate: {v_kbps:.2f} kbps")
-    return [ffmpeg_path,'-y','-i',input_file,'-c:v','libx264','-b:v',f'{int(v_kbps)}k',
-            '-preset','faster','-vsync','0','-c:a','aac','-b:a',f'{int(audio_kbps)}k', output_file]
+    if encoder == "h264_nvenc":
+        video_args = ['-c:v', 'h264_nvenc', '-preset', 'p1', '-rc', 'vbr', '-tune', 'hq',
+                      '-b:v', f'{int(v_kbps)}k']
+    else:
+        video_args = ['-c:v', 'libx264', '-preset', 'faster', '-b:v', f'{int(v_kbps)}k']
+    fast_args = []
+    if fast_mode:
+        fast_args = ['-vf', "scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease",
+                     '-r', '30']
+    sync_args = [] if fast_mode else ['-vsync', '0']
+    return [ffmpeg_path, '-y', '-i', input_file] + video_args + fast_args + sync_args + [
+            '-c:a', 'aac', '-b:a', f'{int(audio_kbps)}k', output_file]
 
 def remove_partial_output(path):
     # Delete an unfinished encode; retry briefly because FFmpeg may still hold the handle.
@@ -149,12 +198,34 @@ def remove_partial_output(path):
         except OSError:
             time.sleep(0.1)
 
+def copy_or_remux(ffmpeg_path, input_file, output_file):
+    # Copy an already-small MP4 unchanged; remux other containers. Returns True on success.
+    try:
+        if os.path.splitext(input_file)[1].lower() == ".mp4":
+            shutil.copy2(input_file, output_file)
+            return True
+        subprocess.run(
+            [ffmpeg_path, '-y', '-hide_banner', '-loglevel', 'error',
+             '-i', input_file, '-c', 'copy', '-movflags', '+faststart', output_file],
+            capture_output=True, text=True, check=True,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0,
+        )
+        return True
+    except Exception:
+        remove_partial_output(output_file)
+        return False
+
 def compress_once(ffmpeg_path, ffprobe_path, input_file, output_file,
-                  target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS):
+                  target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS,
+                  encoder="libx264", fast_mode=False, copy_if_small=True):
     if not os.path.exists(input_file):
         raise FileNotFoundError(input_file)
+    if copy_if_small and should_copy_source(input_file):
+        if copy_or_remux(ffmpeg_path, input_file, output_file):
+            return os.path.getsize(output_file)/(1024*1024)
     dur = get_video_duration(ffprobe_path, input_file)
-    cmd = build_ffmpeg_command(ffmpeg_path, input_file, output_file, dur, target_mb, audio_kbps)
+    cmd = build_ffmpeg_command(ffmpeg_path, input_file, output_file, dur, target_mb, audio_kbps,
+                               encoder=encoder, fast_mode=fast_mode)
     print("FFmpeg:", shlex.join(cmd))
     try:
         subprocess.run(cmd, capture_output=True, text=True, check=True,
@@ -247,10 +318,10 @@ def show_compress_progress(ffmpeg_cmd, duration, parent=None):
     return state['cancelled']
 
 class App:
-    def __init__(self, m):
+    def __init__(self, m, fast_mode=False):
         self.m = m
         m.title(BRAND_TITLE)
-        m.geometry("520x500")
+        m.geometry("520x540")
         m.resizable(False, False)
         m.configure(bg=BRAND_SURFACE)
         apply_brand_icon(m)
@@ -259,6 +330,7 @@ class App:
             messagebox.showerror("BornCode • Error", "FFmpeg/ffprobe not found")
             m.destroy(); return
         self.in_var = tk.StringVar(); self.out_var = tk.StringVar()
+        self.fast_var = tk.BooleanVar(value=fast_mode)
 
         header = tk.Frame(m, bg=BRAND_SURFACE)
         header.pack(fill="x", pady=(14, 2), padx=20)
@@ -285,7 +357,12 @@ class App:
         tk.Label(card, text="Output video", font=ui_font(10, "bold"),
                  fg=BRAND_INK, bg=BRAND_WHITE).pack(anchor="w", padx=16, pady=(0, 3))
         brand_entry(card, self.out_var).pack(fill="x", padx=16)
-        brand_button(card, "Save location", self.pick_out).pack(anchor="w", padx=16, pady=(6, 12))
+        brand_button(card, "Save location", self.pick_out).pack(anchor="w", padx=16, pady=(6, 8))
+
+        tk.Checkbutton(card, text="Fast mode (720p · 30 fps)", variable=self.fast_var,
+                       font=ui_font(9), fg=BRAND_MUTED, bg=BRAND_WHITE,
+                       activebackground=BRAND_WHITE, activeforeground=BRAND_BLUE,
+                       selectcolor=BRAND_WHITE, cursor="hand2").pack(anchor="w", padx=14, pady=(0, 6))
 
         brand_button(card, "Compress to ~9MB", self.run, primary=True).pack(
             fill="x", padx=16, pady=(0, 10))
@@ -313,13 +390,24 @@ class App:
         if not i or not o:
             messagebox.showwarning("BornCode • Incomplete information",
                                    "Please choose both a source and an output file."); return
+        if should_copy_source(i):
+            self.status.set("Status: Already under 10 MB — copying…")
+            if copy_or_remux(self.ffmpeg_path, i, o):
+                mb = os.path.getsize(o) / (1024 * 1024)
+                self.status.set(f"Finished (copied): {mb:.2f} MB")
+                messagebox.showinfo("BornCode • Already small enough",
+                                    f"Copied without re-encoding.\n{o}\n{mb:.2f} MB")
+                return
         self.status.set("Status: Compressing…")
         try:
             dur = get_video_duration(self.ffprobe_path, i)
-            ffmpeg_cmd = build_ffmpeg_command(self.ffmpeg_path, i, o, dur)
+            encoder = detect_h264_encoder(self.ffmpeg_path)
+            ffmpeg_cmd = build_ffmpeg_command(self.ffmpeg_path, i, o, dur,
+                                              encoder=encoder, fast_mode=self.fast_var.get())
             if not confirm_long_video(dur, parent=self.m):
                 self.status.set("Compression cancelled")
                 return
+            self.status.set(f"Status: Compressing with {encoder_label(encoder)}…")
             cancelled = show_compress_progress(ffmpeg_cmd, dur, parent=self.m)
             if not cancelled:
                 mb = os.path.getsize(o) / (1024 * 1024)
@@ -334,7 +422,7 @@ class App:
             self.status.set("Error")
             messagebox.showerror("BornCode • Error", str(e))
 
-def cli_entry(p):
+def cli_entry(p, fast_mode=False):
     # CLI mode: the source video path comes from the first argument
     ff,fp=get_ffmpeg_path()
     if not ff or not fp:
@@ -344,11 +432,22 @@ def cli_entry(p):
     name,_=os.path.splitext(fn)
     out=os.path.join(d,f"{name}_compressed_9mb.mp4")
     try:
+        if should_copy_source(p) and copy_or_remux(ff, p, out):
+            mb = os.path.getsize(out) / (1024 * 1024)
+            print(f"OK (copied, no re-encode): {out} ({mb:.2f} MB)")
+            root2 = tk.Tk()
+            root2.withdraw()
+            messagebox.showinfo("BornCode • Already small enough",
+                                f"Copied without re-encoding.\n{out}\n{mb:.2f} MB")
+            root2.destroy()
+            sys.exit(0)
         dur = get_video_duration(fp, p)
-        ffmpeg_cmd = build_ffmpeg_command(ff, p, out, dur)  # validate before starting (same as GUI)
+        encoder = detect_h264_encoder(ff)
+        ffmpeg_cmd = build_ffmpeg_command(ff, p, out, dur, encoder=encoder, fast_mode=fast_mode)
         if not confirm_long_video(dur):
             print("Cancelled: user declined a video over 5 minutes")
             sys.exit(1)
+        print(f"Encoder: {encoder_label(encoder)}" + (" (fast 720p/30)" if fast_mode else ""))
         cancelled = show_compress_progress(ffmpeg_cmd, dur)
         if not cancelled:
             mb = os.path.getsize(out) / (1024 * 1024)
@@ -393,7 +492,9 @@ del _rust_anything_parse_ffmpeg_time_rs
 # <<< rust-anything: parse-ffmpeg-time-rs
 
 if __name__=="__main__":
-    if len(sys.argv)>=2:
-        cli_entry(sys.argv[1])
+    args = [a for a in sys.argv[1:] if a != "--fast"]
+    fast_mode = "--fast" in sys.argv[1:] or os.environ.get("BORNCODE_FAST") == "1"
+    if args:
+        cli_entry(args[0], fast_mode=fast_mode)
     else:
-        root=tk.Tk(); App(root); root.mainloop()
+        root=tk.Tk(); App(root, fast_mode=fast_mode); root.mainloop()

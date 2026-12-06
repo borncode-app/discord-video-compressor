@@ -26,7 +26,7 @@ class TestCompressOnce:
 
         with patch('app.subprocess.run', side_effect=self._make_subprocess_side_effect("60.0")), \
              patch('app.os.path.getsize', return_value=8_000_000):
-            result = compress_once("ffmpeg", "ffprobe", str(input_file), str(output_file))
+            result = compress_once("ffmpeg", "ffprobe", str(input_file), str(output_file), copy_if_small=False)
         assert result == pytest.approx(7.63, rel=0.01)
 
     def test_file_not_found(self):
@@ -41,7 +41,7 @@ class TestCompressOnce:
 
         with patch('app.subprocess.run', side_effect=self._make_subprocess_side_effect("10000.0")):
             with pytest.raises(RuntimeError, match="too long"):
-                compress_once("ffmpeg", "ffprobe", str(input_file), "out.mp4")
+                compress_once("ffmpeg", "ffprobe", str(input_file), "out.mp4", copy_if_small=False)
 
     def test_low_bitrate_prints_warning(self, tmp_path, capsys):
         """Prints Thai warning when bitrate is below MIN_VIDEO_BITRATE_KBPS."""
@@ -52,9 +52,20 @@ class TestCompressOnce:
         # 500s gives ~5.6 kbps — well below MIN_VIDEO_BITRATE_KBPS (64)
         with patch('app.subprocess.run', side_effect=self._make_subprocess_side_effect("500.0")), \
              patch('app.os.path.getsize', return_value=8_000_000):
-            compress_once("ffmpeg", "ffprobe", str(input_file), str(output_file))
+            compress_once("ffmpeg", "ffprobe", str(input_file), str(output_file), copy_if_small=False)
         captured = capsys.readouterr()
         assert "[Warning]" in captured.out
+
+    def test_small_file_is_copied_without_ffmpeg(self, tmp_path):
+        """A file already under the Discord limit is copied, not re-encoded."""
+        input_file = tmp_path / "input.mp4"
+        input_file.write_bytes(b"already-small")
+        output_file = tmp_path / "output.mp4"
+        with patch('app.subprocess.run') as mock_run:
+            result = compress_once("ffmpeg", "ffprobe", str(input_file), str(output_file))
+        assert output_file.read_bytes() == b"already-small"
+        assert result == pytest.approx(len(b"already-small") / (1024 * 1024))
+        mock_run.assert_not_called()
 
     def test_ffmpeg_receives_correct_bitrate(self, tmp_path):
         """FFmpeg command contains the calculated video bitrate."""
@@ -72,7 +83,7 @@ class TestCompressOnce:
             mock_run.side_effect = [mock_result, MagicMock()]
 
             with patch('app.os.path.getsize', return_value=8_000_000):
-                compress_once("ffmpeg", "ffprobe", str(input_file), str(output_file))
+                compress_once("ffmpeg", "ffprobe", str(input_file), str(output_file), copy_if_small=False)
 
         # Second call is the ffmpeg compression command
         ffmpeg_cmd = mock_run.call_args_list[1]

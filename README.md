@@ -41,6 +41,13 @@ progress window stops FFmpeg and deletes the unfinished output.
 | --- | --- |
 | ![Progress](docs/demo/progress.png) | ![Success](docs/demo/success.png) |
 
+### Speed modes
+
+- **Auto encoder** — uses **NVENC** when the GPU supports it, otherwise x264 `faster`.
+- **Fast mode** — checkbox in the app, or `--fast` in the CLI: 720p · 30 fps.
+- **Already small** — a file under 9.5 MB is copied/remuxed without re-encoding.
+- Override the encoder with `BORNCODE_ENCODER=nvenc` or `x264`.
+
 ---
 
 ## Performance
@@ -48,17 +55,17 @@ progress window stops FFmpeg and deletes the unfinished output.
 Measured on a 20 s 1080p clip, 8.2 MB target, Ryzen 5 5600 + GTX 1650.
 Rerun it with `python bench/encode_bench.py`.
 
-| Path | Time | vs medium | VMAF | Output | Note |
-| --- | ---: | ---: | ---: | ---: | --- |
-| x264 `medium` (old default) | 8.5 s | 1.00x | 92.9 | 8.09 MB | baseline |
-| **x264 `faster` (current default)** | **5.8 s** | **1.46x** | **92.8** | **8.10 MB** | same quality, free speed |
-| x264 `veryfast` | 5.4 s | 1.57x | 91.7 | 8.11 MB | |
-| x264 `ultrafast` | 3.6 s | 2.39x | 90.4 | 8.12 MB | quality drop |
-| **NVENC p1** | **2.8 s** | **3.03x** | **94.0** | **8.48 MB** | NVIDIA GPU |
-| NVENC p5 | 2.8 s | 3.04x | 93.2 | 8.91 MB | overshoots 8.2 MB |
-| stream copy | 0.04 s | — | 100 | unchanged | only if input already < 10 MB |
+| Path | Time | vs medium | VMAF | Output |
+| --- | ---: | ---: | ---: | ---: |
+| x264 `medium` (old default) | 8.5 s | 1.00x | 92.9 | 8.09 MB |
+| x264 `faster` (fallback) | 5.8 s | 1.46x | 92.8 | 8.10 MB |
+| **NVENC p1 (auto default)** | **2.8 s** | **3.03x** | **94.0** | **8.48 MB** |
+| **NVENC + Fast mode (720p/30)** | **2.7 s** | **3.1x** | 89.1 | 8.71 MB |
+| stream copy (< 9.5 MB input) | 0.04 s | — | 100 | unchanged |
 
-The default is now `-preset faster`: **46% faster** with the same measured quality. NVENC is ~3x faster but needs a supported GPU and can overshoot the 8.2 MB target. Encoding time is FFmpeg-bound; the app's Rust parser saves only the progress-loop overhead (1.3 µs → 502 ns, 2.6x, 43/43 recorded cases).
+On a real 60 s 720p clip: x264 `medium` 5.7 s, x264 `faster` 5.0 s, **NVENC 2.1 s**
+(2.7x vs medium). Encoding time is FFmpeg-bound; the Rust `parse_ffmpeg_time` port saves only the
+progress-loop overhead (1.3 µs → 502 ns, 2.6x, 43/43 recorded cases).
 
 ---
 
@@ -79,12 +86,16 @@ The installer is video-only and can create a desktop shortcut.
 ## CLI
 
 ```bash
-python app.py "C:\Videos\clip.mkv"
+python app.py "C:\Videos\clip.mkv"          # auto encoder
+python app.py --fast "C:\Videos\clip.mkv"   # 720p / 30 fps
 ```
 
 ```text
+Encoder: NVENC (fast 720p/30)
 OK: C:\Videos\clip_compressed_9mb.mp4 (8.08 MB)
 ```
+
+A file already under 9.5 MB prints `OK (copied, no re-encode)` instead.
 
 ![CLI](docs/demo/cli.png)
 

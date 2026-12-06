@@ -10,6 +10,8 @@ class TestCliEntryValidation:
         input_file.touch()
 
         with patch('app.get_ffmpeg_path', return_value=('ffmpeg', 'ffprobe')), \
+             patch('app.should_copy_source', return_value=False), \
+             patch('app.detect_h264_encoder', return_value='libx264'), \
              patch('app.get_video_duration', return_value=10000.0), \
              patch('app.tk.Tk', return_value=MagicMock()), \
              patch('app.messagebox.showerror'), \
@@ -28,6 +30,8 @@ class TestCliEntryValidation:
         input_file.touch()
 
         with patch('app.get_ffmpeg_path', return_value=('ffmpeg', 'ffprobe')), \
+             patch('app.should_copy_source', return_value=False), \
+             patch('app.detect_h264_encoder', return_value='libx264'), \
              patch('app.get_video_duration', return_value=400.0), \
              patch('app.tk.Tk', return_value=MagicMock()), \
              patch('app.messagebox.askyesno', return_value=False) as mock_ask, \
@@ -52,6 +56,8 @@ class TestCliEntryValidation:
         mock_proc = MagicMock()
         mock_proc.stdout.readline.return_value = ""
         with patch('app.get_ffmpeg_path', return_value=('ffmpeg', 'ffprobe')), \
+             patch('app.should_copy_source', return_value=False), \
+             patch('app.detect_h264_encoder', return_value='libx264'), \
              patch('app.get_video_duration', return_value=500.0), \
              patch('app.tk.Tk', return_value=MagicMock()), \
              patch('app.messagebox.askyesno', return_value=True), \

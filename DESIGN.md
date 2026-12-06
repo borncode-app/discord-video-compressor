@@ -65,6 +65,7 @@ Contrast: `#2D4799` on `#F5F8FC` = 7.97:1; `#16213E` on `#F5F8FC` = 14.92:1; whi
 | Primary button | Solid `#2D4799`, white bold text, flat, 10 px vertical padding, hover `#4067BA` |
 | Secondary button | White fill, blue text, 1 px border, hover `#DCEBFB` |
 | Path field | Readonly white entry, 1 px `#D9E2EE` focus border, 9 pt |
+| Fast mode toggle | Checkbox, `#3B4C86` label, white select colour |
 | Status label | 10 pt bold, `#3B4C86` |
 | Progress bar | `clam` ttk theme, `#2D4799` bar on `#D9E2EE` trough |
 | Dialog | Native Tk messagebox; titles prefixed `BornCode •` |
@@ -72,7 +73,8 @@ Contrast: `#2D4799` on `#F5F8FC` = 7.97:1; `#16213E` on `#F5F8FC` = 14.92:1; whi
 
 ## 6. Icons
 
-- `assets/brand/borncode-video.ico` — multi-size app/window/installer icon, BornCode mark + film/play badge.
+- `assets/brand/borncode-video.ico` — multi-size app/window/installer icon; the play mark is
+  integrated into the layered logo mark.
 - `shell_extension/Assets/Square44x44Logo.png` and `Square150x150Logo.png` — MSIX package logos.
 - The Explorer command returns the installed `app.exe` for its menu icon.
 
