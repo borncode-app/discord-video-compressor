@@ -42,9 +42,9 @@ The application has three core constants that control compression behavior. Unde
 
 `MAX_WARN_DURATION_SECONDS = 300` (5 minutes). `confirm_long_video()` calls
 `messagebox.askyesno()` before the progress window opens. The order matters: the bitrate command is
-built first, so a video that is too long for a positive bitrate still fails with the existing Thai
+built first, so a video that is too long for a positive bitrate still fails with the existing
 error instead of asking. The warning is used by the GUI, the CLI, and (through the CLI) the
-right-click menu. `format_duration_thai()` turns seconds into `H ชั่วโมง M นาที` / `M นาที S วินาที`.
+right-click menu. `format_duration()` turns seconds into `H h M min` / `M min S sec` / `S sec`.
 
 ### Why 8.2 MB?
 

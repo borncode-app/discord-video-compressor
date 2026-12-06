@@ -20,7 +20,7 @@ class TestCliEntryValidation:
         assert exc_info.value.code == 2
         assert mock_popen.call_count == 0, "FFmpeg must not launch for a too-long video"
         captured = capsys.readouterr()
-        assert "ยาวเกินไป" in captured.out
+        assert "too long" in captured.out
 
     def test_long_video_warning_can_cancel(self, tmp_path, capsys):
         """A video over 5 minutes asks first; answering No exits without FFmpeg."""
@@ -39,9 +39,9 @@ class TestCliEntryValidation:
         assert exc_info.value.code == 1
         assert mock_popen.call_count == 0, "FFmpeg must not launch when the user cancels"
         mock_ask.assert_called_once()
-        assert "5 นาที" in mock_ask.call_args[0][0]
+        assert "5 minutes" in mock_ask.call_args[0][0]
         captured = capsys.readouterr()
-        assert "ยกเลิก" in captured.out
+        assert "Cancelled" in captured.out
 
     def test_low_bitrate_prints_warning(self, tmp_path, capsys):
         """cli_entry prints the Thai low-bitrate warning, same as GUI mode."""
@@ -62,4 +62,4 @@ class TestCliEntryValidation:
                 cli_entry(str(input_file))
 
         captured = capsys.readouterr()
-        assert "[เตือน]" in captured.out
+        assert "[Warning]" in captured.out

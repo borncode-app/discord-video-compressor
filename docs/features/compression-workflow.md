@@ -76,7 +76,7 @@ video_kbps         = 1139.2 - 128 = 1011.2 kbps
 ```python
 ffmpeg_cmd = [ffmpeg_path, '-y', '-i', input_file,
     '-c:v', 'libx264', '-b:v', f'{int(v_kbps)}k',
-    '-preset', 'medium', '-vsync', '0',
+    '-preset', 'faster', '-vsync', '0',
     '-c:a', 'aac', '-b:a', f'{int(AUDIO_BITRATE_KBPS)}k',
     output_file]
 ```
@@ -116,7 +116,7 @@ See [[docs/reference/constants]] for all tunable values.
 
 ## Troubleshooting
 
-### "วิดีโอยาวเกินไป" (Video too long)
+### "Video is too long for the current file size / audio budget"
 
 The calculated video bitrate is ≤ 0. The video is too long to fit in 8.2 MB with 128 kbps audio.
 
@@ -130,14 +130,14 @@ The calculated video bitrate is ≤ 0. The video is too long to fit in 8.2 MB wi
 
 FFmpeg's variable bitrate encoding may overshoot the calculated target.
 
-**Quick fix:** decrease `TARGET_FILESIZE_MB` to 7.5 in `app.py` line 6.
+**Quick fix:** decrease `TARGET_FILESIZE_MB` to 7.5 in `app.py`.
 
 **Better fix:** use 2-pass encoding for more accurate file size (slower):
 ```bash
 # Pass 1: analyze
-ffmpeg -y -i input.mp4 -c:v libx264 -b:v 1000k -preset medium -pass 1 -vsync 0 -f null NUL
+ffmpeg -y -i input.mp4 -c:v libx264 -b:v 1000k -preset faster -pass 1 -vsync 0 -f null NUL
 # Pass 2: encode
-ffmpeg -y -i input.mp4 -c:v libx264 -b:v 1000k -preset medium -pass 2 -vsync 0 -c:a aac -b:a 128k output.mp4
+ffmpeg -y -i input.mp4 -c:v libx264 -b:v 1000k -preset faster -pass 2 -vsync 0 -c:a aac -b:a 128k output.mp4
 ```
 
 ### Progress bar not moving

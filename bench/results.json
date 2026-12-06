@@ -1,0 +1,140 @@
+{
+  "reference": "bench\\reference.mp4",
+  "duration": 20.0,
+  "fps": 30,
+  "video_kbps": 3230,
+  "target_mb": 8.2,
+  "results": [
+    {
+      "key": "x264_medium",
+      "label": "x264 medium (old default)",
+      "note": "baseline",
+      "seconds": 8.52,
+      "fps": 70.4,
+      "size_mb": 8.09,
+      "vmaf": 92.93,
+      "output": "bench\\out\\x264_medium.mp4",
+      "speedup": 1.0
+    },
+    {
+      "key": "x264_fast",
+      "label": "x264 fast",
+      "note": "",
+      "seconds": 7.32,
+      "fps": 82.0,
+      "size_mb": 8.08,
+      "vmaf": 92.05,
+      "output": "bench\\out\\x264_fast.mp4",
+      "speedup": 1.16
+    },
+    {
+      "key": "x264_faster",
+      "label": "x264 faster (current default)",
+      "note": "",
+      "seconds": 5.85,
+      "fps": 102.6,
+      "size_mb": 8.1,
+      "vmaf": 92.83,
+      "output": "bench\\out\\x264_faster.mp4",
+      "speedup": 1.46
+    },
+    {
+      "key": "x264_veryfast",
+      "label": "x264 veryfast",
+      "note": "",
+      "seconds": 5.42,
+      "fps": 110.7,
+      "size_mb": 8.11,
+      "vmaf": 91.67,
+      "output": "bench\\out\\x264_veryfast.mp4",
+      "speedup": 1.57
+    },
+    {
+      "key": "x264_superfast",
+      "label": "x264 superfast",
+      "note": "",
+      "seconds": 4.6,
+      "fps": 130.6,
+      "size_mb": 8.15,
+      "vmaf": 91.08,
+      "output": "bench\\out\\x264_superfast.mp4",
+      "speedup": 1.85
+    },
+    {
+      "key": "x264_ultrafast",
+      "label": "x264 ultrafast",
+      "note": "",
+      "seconds": 3.56,
+      "fps": 168.6,
+      "size_mb": 8.12,
+      "vmaf": 90.41,
+      "output": "bench\\out\\x264_ultrafast.mp4",
+      "speedup": 2.39
+    },
+    {
+      "key": "x264_720p",
+      "label": "x264 medium @ 720p",
+      "note": "lower resolution",
+      "seconds": 7.22,
+      "fps": 83.1,
+      "size_mb": 8.03,
+      "vmaf": 88.06,
+      "output": "bench\\out\\x264_720p.mp4",
+      "speedup": 1.18
+    },
+    {
+      "key": "nvenc_p7",
+      "label": "NVENC p7 (best quality)",
+      "note": "GTX 1650",
+      "seconds": 3.13,
+      "fps": 191.5,
+      "size_mb": 8.62,
+      "vmaf": 94.15,
+      "output": "bench\\out\\nvenc_p7.mp4",
+      "speedup": 2.72
+    },
+    {
+      "key": "nvenc_p5",
+      "label": "NVENC p5 (balanced)",
+      "note": "GTX 1650",
+      "seconds": 2.8,
+      "fps": 214.4,
+      "size_mb": 8.91,
+      "vmaf": 93.18,
+      "output": "bench\\out\\nvenc_p5.mp4",
+      "speedup": 3.04
+    },
+    {
+      "key": "nvenc_p1",
+      "label": "NVENC p1 (fastest)",
+      "note": "GTX 1650",
+      "seconds": 2.81,
+      "fps": 213.2,
+      "size_mb": 8.48,
+      "vmaf": 93.97,
+      "output": "bench\\out\\nvenc_p1.mp4",
+      "speedup": 3.03
+    },
+    {
+      "key": "nvenc_720p",
+      "label": "NVENC p5 @ 720p",
+      "note": "GTX 1650 + lower resolution",
+      "seconds": 2.72,
+      "fps": 220.8,
+      "size_mb": 8.71,
+      "vmaf": 89.14,
+      "output": "bench\\out\\nvenc_720p.mp4",
+      "speedup": 3.13
+    },
+    {
+      "key": "copy",
+      "label": "stream copy (input already < 10MB)",
+      "note": "no quality loss, size unchanged",
+      "seconds": 0.04,
+      "size_mb": 0.74,
+      "vmaf": 100.0,
+      "output": "bench\\out\\copy.mp4",
+      "speedup": 213.0
+    }
+  ]
+}

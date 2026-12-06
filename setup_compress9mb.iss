@@ -1,43 +1,42 @@
 [Setup]
 AppId={{E8B6B4E5-2A59-4A6E-9D37-0D2F1B5D9B9F}
-AppName=Compress to ~9MB
-AppVersion=1.0.0
-AppPublisher=YourName
+AppName=BornCode Compress
+AppVersion=1.2.0
+AppPublisher=BornCode
+AppPublisherURL=https://github.com/borncode-app
 DefaultDirName={autopf}\Compress to 9MB
-DefaultGroupName=Compress to 9MB
+DefaultGroupName=BornCode Compress
 UninstallDisplayIcon={app}\app.exe
+SetupIconFile=assets\brand\borncode.ico
 Compression=lzma
 SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64
 PrivilegesRequired=admin
-OutputBaseFilename=Setup_Compress9MB
+OutputBaseFilename=Setup_BornCodeCompress
 WizardStyle=modern
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "app.exe";     DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\app.exe"; DestDir: "{app}"; DestName: "app.exe"; Flags: ignoreversion
 Source: "ffmpeg.exe";  DestDir: "{app}"; Flags: ignoreversion
 Source: "ffprobe.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-; Start Menu (ใช้ชื่อเต็ม ~9MB)
-Name: "{group}\Compress to ~9MB"; Filename: "{app}\app.exe"
+Name: "{group}\BornCode Compress"; Filename: "{app}\app.exe"
 
-; Desktop (ชื่อสั้น Compress to 9MB)
-Name: "{autodesktop}\Compress to 9MB"; Filename: "{app}\app.exe"; Tasks: desktopicon
+Name: "{autodesktop}\BornCode Compress"; Filename: "{app}\app.exe"; Tasks: desktopicon
 
 [Tasks]
-; ลบ Flags: unchecked → เป็นติ๊กค่าเริ่มต้น
 Name: "desktopicon"; Description: "Create desktop icon"
 
 [Registry]
-; ลบรายการเดิมที่เคยขึ้นกับไฟล์ทุกชนิด (ถ้ามีจากเวอร์ชันเก่า)
+; Remove the old all-files entries from earlier versions.
 Root: HKLM; Subkey: "Software\Classes\*\shell\CompressTo9MB"; Flags: deletekey
 Root: HKLM; Subkey: "Software\Classes\*\shell\CompressVideo"; Flags: deletekey
 
-; แสดงเฉพาะไฟล์วิดีโอ (perceived type = video) ไม่ขึ้นกับไฟล์เอกสาร/โปรแกรม
+; Video files only (perceived type = video); never documents, folders or programs.
 Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\video\shell\CompressTo9MB"; \
   ValueType: string; ValueName: ""; ValueData: "Compress to ~9MB"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\video\shell\CompressTo9MB"; \
@@ -46,4 +45,4 @@ Root: HKLM; Subkey: "Software\Classes\SystemFileAssociations\video\shell\Compres
   ValueType: string; ValueName: ""; ValueData: """{app}\app.exe"" ""%1"""
 
 [Run]
-Filename: "{app}\app.exe"; Description: "Open program"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\app.exe"; Description: "Open BornCode Compress"; Flags: nowait postinstall skipifsilent

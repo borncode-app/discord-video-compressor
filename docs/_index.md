@@ -18,6 +18,7 @@
 | Doc | Description |
 |-----|-------------|
 | `docs/project/overview.md` [[docs/project/overview]] | Project identity, purpose, target users, tech stack, and resources |
+| `DESIGN.md` [[DESIGN]] | BornCode colours, typography, components, and screenshots |
 
 ## Architecture
 
@@ -51,7 +52,7 @@
 | Doc | Description |
 |-----|-------------|
 | `docs/reference/constants.md` [[docs/reference/constants]] | Tunable constants (target size, bitrates), impact analysis, FFmpeg parameter reference, and Discord limits |
-| `docs/reference/thai-glossary.md` [[docs/reference/thai-glossary]] | Complete Thai-English UI string table, file dialog filters, and technical terms |
+| `docs/reference/ui-strings.md` [[docs/reference/ui-strings]] | Complete English UI string table, file dialog filters, and technical terms |
 
 ---
 
@@ -59,7 +60,7 @@
 
 - [FFmpeg Documentation](https://ffmpeg.org/documentation.html) — official FFmpeg docs
 - [PyInstaller Docs](https://pyinstaller.org/en/stable/) — packaging reference
-- [Inno Setup Docs](https://jrsoftbgware.org/ishelp/index.php) — installer reference
+- [Inno Setup Docs](https://jrsoftware.org/ishelp/index.php) — installer reference
 - [Discord Upload Limits](https://support.discord.com) — platform constraints
 
 ---

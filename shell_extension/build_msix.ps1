@@ -46,7 +46,11 @@ New-Item -ItemType Directory -Path (Join-Path $stagingDir "Assets") -Force | Out
 
 Copy-Item (Join-Path $scriptDir "AppxManifest.xml") (Join-Path $stagingDir "AppxManifest.xml") -Force
 Copy-Item (Join-Path $scriptDir "CompressVideoExtension.dll") (Join-Path $stagingDir "CompressVideoExtension.dll") -Force
-Copy-Item (Join-Path $scriptDir "app-stub.exe") (Join-Path $stagingDir "app.exe") -Force
+$appExe = Join-Path (Split-Path $scriptDir -Parent) "dist\app.exe"
+if (-not (Test-Path $appExe)) {
+    throw "dist\app.exe not found. Build the app first: python -m PyInstaller --noconfirm VideoCompressor9MB.spec"
+}
+Copy-Item $appExe (Join-Path $stagingDir "app.exe") -Force
 Copy-Item (Join-Path $scriptDir "Assets\Square44x44Logo.png") (Join-Path $stagingDir "Assets\Square44x44Logo.png") -Force
 Copy-Item (Join-Path $scriptDir "Assets\Square150x150Logo.png") (Join-Path $stagingDir "Assets\Square150x150Logo.png") -Force
 
@@ -95,7 +99,9 @@ Write-Host "  Signed" -ForegroundColor Green
 if ($Install) {
     Write-Host "[5/5] Installing MSIX package..." -ForegroundColor Yellow
 
-    if (-not (Test-Path "Cert:\LocalMachine\Root\$((Get-PfxCertificate $pfxFile).Thumbprint)")) {
+    $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfxFile, "temp")
+    $certThumb = $cert.Thumbprint
+    if (-not (Test-Path "Cert:\LocalMachine\Root\$certThumb")) {
         Import-Certificate -FilePath $cerFile -CertStoreLocation "Cert:\LocalMachine\Root" | Out-Null
         Write-Host "  Certificate trusted" -ForegroundColor Green
     }

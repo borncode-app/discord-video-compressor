@@ -1,6 +1,6 @@
 # Project Overview
 
-> Video Compressor to ~9MB — a desktop tool for Discord Free Tier users.
+> BornCode Compress (~9MB) - a desktop tool for Discord Free Tier users.
 
 ---
 
@@ -17,7 +17,8 @@ Compress any video to approximately 8.2 MB so it can be uploaded to Discord. Dis
 
 | Component | Technology | Why |
 |-----------|------------|-----|
-| Language | Python 3.8+ | Accessible, Tkinter built-in |
+| Language | Python 3.12 | Accessible, Tkinter built-in |
+| Hot path | Rust (PyO3) | FFmpeg progress parser, 2.6x faster |
 | GUI | Tkinter | No external dependencies, built into Python |
 | Video Processing | FFmpeg (external binary) | Industry-standard, excellent H.264 encoding |
 | Packaging | PyInstaller | Single-file executable output |
@@ -33,8 +34,8 @@ Compress any video to approximately 8.2 MB so it can be uploaded to Discord. Dis
 
 ## Context Snapshot
 
-- Single-file application: all logic, GUI, and CLI in `app.py` (282 lines)
-- Thai-language UI throughout (all user-facing strings are Thai)
+- Single-file application: all Python logic, GUI, and CLI in `app.py`
+- English-language UI throughout
 - Windows is the primary platform; cross-platform awareness exists but is secondary
 - FFmpeg and FFprobe binaries are required but not included in the repository (~200 MB total)
 - Output is always H.264 video + AAC audio in MP4 container
@@ -50,29 +51,29 @@ Compress any video to approximately 8.2 MB so it can be uploaded to Discord. Dis
 ### Read With
 
 - `docs/architecture/structure.md` [[docs/architecture/structure]] — how the code is organized
-- `docs/reference/thai-glossary.md` [[docs/reference/thai-glossary]] — understanding UI strings
+- `docs/reference/ui-strings.md` [[docs/reference/ui-strings]] — understanding UI strings
 
 ## Getting Help
 
 | Source | Link |
 |--------|------|
-| GitHub Issues | https://github.com/snowb4ll/discord-video-compressor/issues |
+| GitHub Issues | https://github.com/borncode-app/discord-video-compressor/issues |
 | FFmpeg Docs | https://ffmpeg.org/documentation.html |
 | PyInstaller Docs | https://pyinstaller.org/en/stable/ |
-| Inno Setup Docs | https://jrsoftbgware.org/ishelp/index.php |
+| Inno Setup Docs | https://jrsoftware.org/ishelp/index.php |
 
 ## Resources
 
 - `README.md` [[README]] — end-user installation and usage guide
 - `LICENSE` — MIT License
-- `Requirements.txt` — Python dependencies (`win10toast==0.9`, `pyinstaller==6.15.0`)
+- `Requirements.txt` — no third-party runtime dependencies (Tkinter only); build/test tools live in `requirements-dev.txt`
 
 ## Development Notes
 
 - Author: Piyabordee
 - AI-Assisted Development: 100% developed with AI assistance (Author designed logic, AI implemented code)
-- First Release: v1.0.0
+- First Release: v1.0.0 (current: v1.2.0, BornCode rebrand)
 
 ---
 
-Related: [[docs/architecture/structure]] | [[docs/features/entry-modes]] | [[docs/reference/thai-glossary]] | [[README]]
+Related: [[docs/architecture/structure]] | [[docs/features/entry-modes]] | [[docs/reference/ui-strings]] | [[README]]

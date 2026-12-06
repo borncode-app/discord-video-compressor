@@ -129,7 +129,7 @@ public:
     }
 
     STDMETHODIMP GetToolTip(IShellItemArray*, LPWSTR* ppszTip) {
-        return SHStrDupW(L"Compress video to ~9MB for Discord", ppszTip);
+        return SHStrDupW(L"BornCode: compress a video to ~9MB for Discord", ppszTip);
     }
 
     STDMETHODIMP GetCanonicalName(GUID* pguid) {

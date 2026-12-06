@@ -39,7 +39,7 @@ Both are external binaries (~100 MB each), not included in the repository. The a
 
 - FFmpeg 5.x+ for Windows (essentials build is sufficient)
 - Download from: https://ffmpeg.org/download.html#build-windows
-- Place `ffmpeg.exe` and `ffprobe.exe` in the same directory as `app.py` (or the compiled `VideoCompressor9MB.exe`)
+- Place `ffmpeg.exe` and `ffprobe.exe` in the same directory as `app.py` (or the compiled `app.exe`)
 
 ### Alternative: System PATH
 
@@ -84,7 +84,7 @@ cmd = [ffmpeg_path,
     '-i', input_file,           # input video
     '-c:v', 'libx264',          # H.264 codec
     '-b:v', f'{int(v_kbps)}k',  # calculated video bitrate
-    '-preset', 'medium',        # speed/quality balance
+    '-preset', 'faster',       # speed/quality balance
     '-vsync', '0',              # passthrough frame timing
     '-c:a', 'aac',              # AAC audio
     '-b:a', f'{int(audio_kbps)}k',  # audio bitrate
@@ -104,7 +104,7 @@ FFmpeg writes progress to stderr (redirected to stdout via `stderr=subprocess.ST
 | Parameter | Default | Purpose | When to change |
 |-----------|---------|---------|----------------|
 | `-c:v` | `libx264` | Video codec | Only for Discord compatibility testing with H.265 |
-| `-preset` | `medium` | Speed/quality tradeoff | `ultrafast` for faster encoding, `veryslow` for smaller files |
+| `-preset` | `faster` | Speed/quality tradeoff | `ultrafast` for faster encoding, `veryslow` for smaller files |
 | `-vsync` | `0` | Frame timing mode | Keep as passthrough |
 | `-c:a` | `aac` | Audio codec | MP4 container prefers AAC; changing may break compatibility |
 | `-b:a` | `128k` | Audio bitrate | Lower to 64k for more video budget; raise to 256k for quality |
@@ -118,12 +118,12 @@ FFmpeg writes progress to stderr (redirected to stdout via `stderr=subprocess.ST
 
 ## Troubleshooting
 
-### "ไม่พบ FFmpeg/ffprobe" (FFmpeg not found)
+### "FFmpeg/ffprobe not found"
 
 | Cause | Solution |
 |-------|----------|
 | Binaries not downloaded | Download FFmpeg essentials, extract `ffmpeg.exe` + `ffprobe.exe` next to app |
-| Wrong directory | Binaries must be in same folder as `app.py` or `VideoCompressor9MB.exe` |
+| Wrong directory | Binaries must be in same folder as `app.py` or `app.exe` |
 | Not in PATH | Add FFmpeg folder to system PATH, restart terminal |
 
 ### PyInstaller build error (RecursionError)
@@ -131,7 +131,7 @@ FFmpeg writes progress to stderr (redirected to stdout via `stderr=subprocess.ST
 ```bash
 # Increase recursion limit before building
 export PYTHONDONTWRITEBYTECODE=1
-pyinstaller VideoCompressor9MB.spec
+python -m PyInstaller VideoCompressor9MB.spec
 ```
 
 Or edit the spec file to add `recursedepth=10` in the Analysis section.

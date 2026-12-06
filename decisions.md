@@ -5,6 +5,14 @@
 
 ---
 
+## 2026-12-06: BornCode rebrand, English UI, and `faster` preset
+
+- **Decision**: Rebrand the app as **BornCode Compress** (logo, icon, colours, installer, MSIX assets), switch all UI/CLI strings to English, and change the x264 preset from `medium` to `faster`. The Explorer item stays the short, functional `Compress to ~9MB` so the menu stays compact.
+- **Why**: The brand kit is the product identity; the UI is now English-only for a wider audience. The encode benchmark (20 s 1080p, 8.2 MB target) measured `faster` at 1.46x the speed of `medium` with the same VMAF (92.8 vs 92.9), so it is a free win. NVENC is ~3x faster but needs a supported GPU and overshoots the 8.2 MB target.
+- **Impact**: `format_duration()` replaces the Thai formatter; tests and docs use English strings. `dist/app.exe` embeds the logo assets. The MSIX package version is `1.0.4.0`. `bench/encode_bench.py` records the preset/NVENC comparison.
+
+---
+
 ## 2026-12-06: Video-only context menu and 5-minute warning
 
 - **Decision**: The Explorer command is registered only for video extensions (MSIX `ItemType` per extension, Inno Setup `SystemFileAssociations\video`, manual `register.reg` per extension), never under `*`. The C++ `GetState()` returns `ECS_HIDDEN` unless every selected item is a video. Videos longer than 5 minutes (`MAX_WARN_DURATION_SECONDS = 300`) ask Yes/No before compression in GUI, CLI, and right-click modes.

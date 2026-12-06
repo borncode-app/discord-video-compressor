@@ -1,12 +1,58 @@
-# app.py — GUI + CLI สำหรับบีบอัด ~9MB
+# app.py — BornCode video compressor (GUI + CLI) targeting ~9MB
 import tkinter as tk
 from tkinter import filedialog, messagebox
+from tkinter import font as tkfont
 import subprocess, os, re, shlex, sys
 
 TARGET_FILESIZE_MB = 8.2
 AUDIO_BITRATE_KBPS = 128
 MIN_VIDEO_BITRATE_KBPS = 64
-MAX_WARN_DURATION_SECONDS = 300  # 5 นาที: เตือนก่อนบีบอัดวิดีโอยาว
+MAX_WARN_DURATION_SECONDS = 300  # 5 minutes: ask before compressing a long video
+
+# BornCode — soft glass, blue and white (see DESIGN.md)
+BRAND_BLUE = "#2D4799"
+BRAND_BLUE_LIGHT = "#4067BA"
+BRAND_SKY = "#6FA3E0"
+BRAND_SURFACE = "#F5F8FC"
+BRAND_SURFACE_2 = "#D9E2EE"
+BRAND_INK = "#16213E"
+BRAND_MUTED = "#3B4C86"
+BRAND_WHITE = "#FFFFFF"
+BRAND_TITLE = "BornCode Video Compressor (~9MB)"
+
+def resource_path(*parts):
+    # Resolve assets both from source and from a PyInstaller onefile bundle (_MEIPASS)
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, *parts)
+
+def ui_font(size=10, weight="normal"):
+    for family in ("Noto Sans Thai", "Leelawadee UI", "Segoe UI", "Arial"):
+        if family in tkfont.families():
+            return (family, size, weight)
+    return ("TkDefaultFont", size, weight)
+
+def apply_brand_icon(window):
+    try:
+        window.iconbitmap(resource_path("assets", "brand", "borncode.ico"))
+    except Exception:
+        pass
+
+def brand_button(parent, text, command, primary=False):
+    if primary:
+        return tk.Button(parent, text=text, command=command, font=ui_font(11, "bold"),
+                         bg=BRAND_BLUE, fg=BRAND_WHITE, activebackground=BRAND_BLUE_LIGHT,
+                         activeforeground=BRAND_WHITE, relief="flat", bd=0,
+                         padx=18, pady=10, cursor="hand2")
+    return tk.Button(parent, text=text, command=command, font=ui_font(9, "bold"),
+                     bg=BRAND_WHITE, fg=BRAND_BLUE, activebackground="#DCEBFB",
+                     activeforeground=BRAND_BLUE, relief="solid", bd=1,
+                     highlightbackground=BRAND_SURFACE_2, padx=12, pady=5, cursor="hand2")
+
+def brand_entry(parent, textvariable):
+    return tk.Entry(parent, textvariable=textvariable, width=52, state="readonly",
+                    readonlybackground=BRAND_WHITE, fg=BRAND_INK, relief="flat",
+                    highlightthickness=1, highlightbackground=BRAND_SURFACE_2,
+                    font=ui_font(9))
 
 def calculate_video_bitrate(duration, target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS):
     target_total_kbps = (target_mb * 8 * 1024) / duration
@@ -42,7 +88,7 @@ def get_video_duration(ffprobe_path, input_filepath):
     return float(r.stdout.strip())
 
 def parse_ffmpeg_time(line):
-    # แปลงบรรทัด progress ของ ffmpeg (time=HH:MM:SS.ms) เป็นวินาที; คืน None ถ้าไม่พบ
+    # Turn an FFmpeg progress line (time=HH:MM:SS.ms) into seconds; None when absent
     match = re.search(r'time=([0-9:.]+)', line)
     if not match:
         return None
@@ -55,40 +101,39 @@ def parse_ffmpeg_time(line):
         h, m, s = 0, 0, float(parts[0])
     return h*3600 + m*60 + s
 
-def format_duration_thai(seconds):
-    # แสดงความยาววิดีโอเป็นข้อความไทยแบบสั้น (ชั่วโมง/นาที/วินาที)
+def format_duration(seconds):
+    # Compact English duration: "1 h 2 min", "2 min 5 sec", "45 sec"
     total = max(0, int(seconds))
     hours, remainder = divmod(total, 3600)
     minutes, secs = divmod(remainder, 60)
     if hours:
-        return f"{hours} ชั่วโมง {minutes} นาที"
+        return f"{hours} h {minutes} min"
     if minutes:
-        return f"{minutes} นาที {secs} วินาที"
-    return f"{secs} วินาที"
+        return f"{minutes} min {secs} sec"
+    return f"{secs} sec"
 
 def confirm_long_video(duration, parent=None):
-    # วิดีโอที่ยาวเกิน 5 นาทีจะใช้เวลาบีบอัดนานและคุณภาพอาจลดลง: ถามก่อนทุกครั้ง
+    # Videos over 5 minutes take a long time and lose a lot of quality: always ask first
     if duration <= MAX_WARN_DURATION_SECONDS:
         return True
     message = (
-        f"วิดีโอนี้ยาว {format_duration_thai(duration)} (เกิน 5 นาที)\n\n"
-        "การบีบอัดอาจใช้เวลานาน และคุณภาพวิดีโออาจลดลงมาก\n"
-        "ต้องการบีบอัดต่อหรือไม่?"
+        f"This video is {format_duration(duration)} long (over 5 min).\n"
+        "Compression may take a while and quality may drop. Continue?"
     )
     if parent is not None:
-        return messagebox.askyesno("วิดีโอยาวเกิน 5 นาที", message, parent=parent)
-    return messagebox.askyesno("วิดีโอยาวเกิน 5 นาที", message)
+        return messagebox.askyesno("BornCode • Video over 5 minutes", message, parent=parent)
+    return messagebox.askyesno("BornCode • Video over 5 minutes", message)
 
 def build_ffmpeg_command(ffmpeg_path, input_file, output_file, duration,
                          target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS):
-    # ตรวจสอบบิตเรตและสร้างคำสั่ง FFmpeg (ใช้ร่วมกันทั้ง GUI/CLI/compress_once)
+    # Validate the bitrate and build the FFmpeg command (shared by GUI/CLI/compress_once)
     v_kbps = calculate_video_bitrate(duration, target_mb, audio_kbps)
     if v_kbps <= 0:
-        raise RuntimeError("วิดีโอยาวเกินไปสำหรับงบขนาดไฟล์/เสียงปัจจุบัน")
+        raise RuntimeError("Video is too long for the current file size / audio budget")
     if v_kbps < MIN_VIDEO_BITRATE_KBPS:
-        print(f"[เตือน] บิตเรตวิดีโอต่ำมาก: {v_kbps:.2f} kbps")
+        print(f"[Warning] Very low video bitrate: {v_kbps:.2f} kbps")
     return [ffmpeg_path,'-y','-i',input_file,'-c:v','libx264','-b:v',f'{int(v_kbps)}k',
-            '-preset','medium','-vsync','0','-c:a','aac','-b:a',f'{int(audio_kbps)}k', output_file]
+            '-preset','faster','-vsync','0','-c:a','aac','-b:a',f'{int(audio_kbps)}k', output_file]
 
 def compress_once(ffmpeg_path, ffprobe_path, input_file, output_file,
                   target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS):
@@ -102,28 +147,44 @@ def compress_once(ffmpeg_path, ffprobe_path, input_file, output_file,
     return os.path.getsize(output_file)/(1024*1024)
 
 def show_compress_progress(ffmpeg_cmd, duration, parent=None):
-    # หน้าต่าง progress ใช้ร่วมกันทั้งโหมด GUI (parent=หน้าต่างหลัก) และ CLI (parent=None)
-    # thread อ่าน stdout อย่างเดียว ส่วน widget อัปเดตจาก main thread ผ่าน after()
-    # (Tkinter ไม่ thread-safe) คืนค่า True ถ้าผู้ใช้กดยกเลิก
+    # Shared progress window for GUI (parent=main window) and CLI (parent=None)
+    # The thread only reads stdout; widgets update from the main thread via after()
+    # (Tkinter is not thread-safe). Returns True if the user cancelled.
     import threading
     from tkinter import ttk
     win = tk.Tk() if parent is None else tk.Toplevel(parent)
-    win.title("กำลังบีบอัด…")
-    win.geometry("350x120")
+    win.title("BornCode • Compressing…")
+    win.geometry("380x150")
     win.resizable(False, False)
-    header_frame = tk.Frame(win)
-    header_frame.pack(fill='x', pady=(8,0), padx=8)
-    tk.Label(header_frame, text="กำลังบีบอัด…", font=("Arial", 12)).pack(side='left')
+    win.configure(bg=BRAND_SURFACE)
+    apply_brand_icon(win)
+    header_frame = tk.Frame(win, bg=BRAND_SURFACE)
+    header_frame.pack(fill='x', pady=(12,0), padx=14)
+    tk.Label(header_frame, text="Compressing…", font=ui_font(12, "bold"),
+             fg=BRAND_INK, bg=BRAND_SURFACE).pack(side='left')
     state = {'cancelled': False, 'proc': None, 'percent': None, 'done': False}
     def on_cancel():
         state['cancelled'] = True
         if state['proc']:
             state['proc'].terminate()
-    cancel_btn = tk.Button(header_frame, text="ยกเลิก", command=on_cancel)
+    cancel_btn = tk.Button(header_frame, text="Cancel", command=on_cancel,
+                           font=ui_font(9, "bold"), bg=BRAND_WHITE, fg=BRAND_BLUE,
+                           activebackground="#DCEBFB", activeforeground=BRAND_BLUE,
+                           relief="solid", bd=1, padx=10, pady=3, cursor="hand2")
     cancel_btn.pack(side='right')
-    pb = ttk.Progressbar(win, orient="horizontal", length=300, mode="indeterminate")
-    pb.pack(pady=10, padx=10)
-    percent_label = tk.Label(win, text="")
+    style = ttk.Style(win)
+    try:
+        style.theme_use("clam")
+    except tk.TclError:
+        pass
+    style.configure("BornCode.Horizontal.TProgressbar", troughcolor=BRAND_SURFACE_2,
+                    background=BRAND_BLUE, bordercolor=BRAND_SURFACE,
+                    lightcolor=BRAND_BLUE, darkcolor=BRAND_BLUE)
+    pb = ttk.Progressbar(win, orient="horizontal", length=340, mode="indeterminate",
+                         style="BornCode.Horizontal.TProgressbar")
+    pb.pack(pady=12, padx=14)
+    percent_label = tk.Label(win, text="", font=ui_font(10, "bold"),
+                             fg=BRAND_MUTED, bg=BRAND_SURFACE)
     percent_label.pack()
     pb.start(10)
     def run_ffmpeg():
@@ -142,7 +203,7 @@ def show_compress_progress(ffmpeg_cmd, duration, parent=None):
         state['done'] = True
     def poll():
         if state['done'] or state['cancelled']:
-            pb.stop()  # หยุด timer ของ indeterminate ก่อน ไม่งั้น Tcl ฟ้อง "application has been destroyed"
+            pb.stop()  # Stop the indeterminate timer first, or Tcl raises "application has been destroyed"
             win.destroy()
             return
         if state['percent'] is not None:
@@ -162,26 +223,54 @@ def show_compress_progress(ffmpeg_cmd, duration, parent=None):
 
 class App:
     def __init__(self, m):
-        self.m=m
-        m.title("โปรแกรมบีบอัดวิดีโอ (~9MB)")
-        m.geometry("500x350")
+        self.m = m
+        m.title(BRAND_TITLE)
+        m.geometry("520x500")
+        m.resizable(False, False)
+        m.configure(bg=BRAND_SURFACE)
+        apply_brand_icon(m)
         self.ffmpeg_path, self.ffprobe_path = get_ffmpeg_path()
         if not self.ffmpeg_path or not self.ffprobe_path:
-            messagebox.showerror("Error","ไม่พบ FFmpeg/ffprobe")
+            messagebox.showerror("BornCode • Error", "FFmpeg/ffprobe not found")
             m.destroy(); return
-        self.in_var=tk.StringVar(); self.out_var=tk.StringVar()
-        tk.Label(m,text="ไฟล์วิดีโอต้นฉบับ:").pack(pady=5)
-        tk.Entry(m,textvariable=self.in_var,width=50,state='readonly').pack(pady=5)
-        tk.Button(m,text="เลือกไฟล์",command=self.pick_in).pack(pady=5)
-        tk.Label(m,text="ไฟล์วิดีโอผลลัพธ์:").pack(pady=5)
-        tk.Entry(m,textvariable=self.out_var,width=50,state='readonly').pack(pady=5)
-        tk.Button(m,text="เลือกที่จัดเก็บ",command=self.pick_out).pack(pady=5)
-        tk.Button(m,text="เริ่มบีบอัดให้ได้ ~9MB",bg="lightblue",command=self.run).pack(pady=20,ipady=10)
-        self.status=tk.StringVar(value="สถานะ: พร้อมทำงาน")
-        tk.Label(m,textvariable=self.status).pack(pady=10)
+        self.in_var = tk.StringVar(); self.out_var = tk.StringVar()
+
+        header = tk.Frame(m, bg=BRAND_SURFACE)
+        header.pack(fill="x", pady=(14, 2), padx=20)
+        self._logo = None
+        logo_file = resource_path("assets", "brand", "borncode-horizontal-color.png")
+        if os.path.exists(logo_file):
+            logo = tk.PhotoImage(file=logo_file)
+            factor = max(1, round(logo.width() / 260))
+            logo = logo.subsample(factor, factor)
+            self._logo = logo
+            tk.Label(header, image=logo, bg=BRAND_SURFACE).pack()
+        tk.Label(header, text="Compress videos for Discord • Right-click on Windows 11",
+                 font=ui_font(9), fg=BRAND_MUTED, bg=BRAND_SURFACE).pack(pady=(2, 0))
+
+        card = tk.Frame(m, bg=BRAND_WHITE, highlightbackground=BRAND_SURFACE_2,
+                        highlightthickness=1, bd=0)
+        card.pack(fill="both", expand=True, padx=20, pady=(8, 12))
+
+        tk.Label(card, text="Source video", font=ui_font(10, "bold"),
+                 fg=BRAND_INK, bg=BRAND_WHITE).pack(anchor="w", padx=16, pady=(14, 3))
+        brand_entry(card, self.in_var).pack(fill="x", padx=16)
+        brand_button(card, "Choose file", self.pick_in).pack(anchor="w", padx=16, pady=(6, 10))
+
+        tk.Label(card, text="Output video", font=ui_font(10, "bold"),
+                 fg=BRAND_INK, bg=BRAND_WHITE).pack(anchor="w", padx=16, pady=(0, 3))
+        brand_entry(card, self.out_var).pack(fill="x", padx=16)
+        brand_button(card, "Save location", self.pick_out).pack(anchor="w", padx=16, pady=(6, 12))
+
+        brand_button(card, "Compress to ~9MB", self.run, primary=True).pack(
+            fill="x", padx=16, pady=(0, 10))
+
+        self.status = tk.StringVar(value="Status: Ready")
+        tk.Label(card, textvariable=self.status, font=ui_font(10, "bold"),
+                 fg=BRAND_MUTED, bg=BRAND_WHITE).pack(pady=(0, 12))
 
     def pick_in(self):
-        f=filedialog.askopenfilename(title="เลือกไฟล์วิดีโอ",
+        f=filedialog.askopenfilename(title="Select video file",
             filetypes=(("Video","*.mp4;*.mkv;*.avi;*.mov;*.webm"),("All","*.*")))
         if f:
             self.in_var.set(f)
@@ -190,47 +279,50 @@ class App:
 
     def pick_out(self):
         d,fn=os.path.split(self.out_var.get()) if self.out_var.get() else (None,None)
-        f=filedialog.asksaveasfilename(title="ตำแหน่งผลลัพธ์",initialdir=d,initialfile=fn,
+        f=filedialog.asksaveasfilename(title="Output location",initialdir=d,initialfile=fn,
             defaultextension=".mp4",filetypes=(("MP4","*.mp4"),("All","*.*")))
         if f: self.out_var.set(f)
 
     def run(self):
         i, o = self.in_var.get(), self.out_var.get()
         if not i or not o:
-            messagebox.showwarning("ข้อมูลไม่ครบ", "กรุณาเลือกไฟล์ต้นฉบับและผลลัพธ์"); return
-        self.status.set("สถานะ: กำลังบีบอัด...")
+            messagebox.showwarning("BornCode • Incomplete information",
+                                   "Please choose both a source and an output file."); return
+        self.status.set("Status: Compressing…")
         try:
             dur = get_video_duration(self.ffprobe_path, i)
             ffmpeg_cmd = build_ffmpeg_command(self.ffmpeg_path, i, o, dur)
             if not confirm_long_video(dur, parent=self.m):
-                self.status.set("ยกเลิกการบีบอัด")
+                self.status.set("Compression cancelled")
                 return
             cancelled = show_compress_progress(ffmpeg_cmd, dur, parent=self.m)
             if not cancelled:
                 mb = os.path.getsize(o) / (1024 * 1024)
-                self.status.set(f"เสร็จสิ้น: {mb:.2f} MB"); messagebox.showinfo("OK", f"{o}\n{mb:.2f} MB")
+                self.status.set(f"Finished: {mb:.2f} MB")
+                messagebox.showinfo("BornCode • Compression successful", f"{o}\n{mb:.2f} MB")
             else:
-                self.status.set("ยกเลิกการบีบอัด")
+                self.status.set("Compression cancelled")
         except subprocess.CalledProcessError as e:
-            self.status.set("FFmpeg ผิดพลาด"); messagebox.showerror("FFmpeg", e.stderr[:500] + " ...")
+            self.status.set("FFmpeg error")
+            messagebox.showerror("BornCode • FFmpeg error", e.stderr[:500] + " ...")
         except Exception as e:
-            self.status.set("ผิดพลาด"); messagebox.showerror("Error", str(e))
+            self.status.set("Error")
+            messagebox.showerror("BornCode • Error", str(e))
 
 def cli_entry(p):
-    # ฟังก์ชันสำหรับโหมด CLI (Command Line Interface)
-    # รับ path ของไฟล์วิดีโอต้นฉบับจาก argument
-    ff,fp=get_ffmpeg_path()  # หา path ffmpeg และ ffprobe
+    # CLI mode: the source video path comes from the first argument
+    ff,fp=get_ffmpeg_path()
     if not ff or not fp:
-        print("ไม่พบ FFmpeg/ffprobe")  # แจ้งเตือนถ้าไม่พบ ffmpeg/ffprobe
+        print("FFmpeg/ffprobe not found")
         sys.exit(1)
     d,fn=os.path.split(p)
     name,_=os.path.splitext(fn)
-    out=os.path.join(d,f"{name}_compressed_9mb.mp4")  # สร้างชื่อไฟล์ผลลัพธ์
+    out=os.path.join(d,f"{name}_compressed_9mb.mp4")
     try:
         dur = get_video_duration(fp, p)
-        ffmpeg_cmd = build_ffmpeg_command(ff, p, out, dur)  # ตรวจสอบบิตเรตก่อนเริ่ม (เหมือนโหมด GUI)
+        ffmpeg_cmd = build_ffmpeg_command(ff, p, out, dur)  # validate before starting (same as GUI)
         if not confirm_long_video(dur):
-            print("ยกเลิก: ผู้ใช้ไม่ต้องการบีบอัดวิดีโอที่ยาวเกิน 5 นาที")
+            print("Cancelled: user declined a video over 5 minutes")
             sys.exit(1)
         cancelled = show_compress_progress(ffmpeg_cmd, dur)
         if not cancelled:
@@ -238,17 +330,17 @@ def cli_entry(p):
             print(f"OK: {out} ({mb:.2f} MB)")
             root2 = tk.Tk()
             root2.withdraw()
-            messagebox.showinfo("บีบอัดสำเร็จ", f"{out}\n{mb:.2f} MB")
+            messagebox.showinfo("BornCode • Compression successful", f"{out}\n{mb:.2f} MB")
             root2.destroy()
             sys.exit(0)
         else:
-            print("ยกเลิกการบีบอัด")
+            print("Compression cancelled")
             sys.exit(1)
     except Exception as e:
         print("ERR:",e)
-        # แสดง dialog ด้วย เพราะผู้ใช้คลิกขวา/ลากไฟล์มองไม่เห็น console
+        # Also show a dialog: right-click/drag users do not see a console
         err_root = tk.Tk(); err_root.withdraw()
-        messagebox.showerror("Error", str(e))
+        messagebox.showerror("BornCode • Error", str(e))
         err_root.destroy()
         sys.exit(2)
 

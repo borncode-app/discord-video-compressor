@@ -9,6 +9,7 @@ a = Analysis(
     ],
     datas=[
         ('rust/parse-ffmpeg-time-rs/python/parse_ffmpeg_time_rs/__init__.py', 'parse_ffmpeg_time_rs'),
+        ('assets/brand', 'assets/brand'),
     ],
     hiddenimports=['parse_ffmpeg_time_rs'],
     hookspath=[],
@@ -39,4 +40,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon='assets/brand/borncode.ico',
 )

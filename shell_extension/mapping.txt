@@ -1,6 +1,0 @@
-﻿[Files]
-"staging\AppxManifest.xml" "AppxManifest.xml"
-"staging\CompressVideoExtension.dll" "CompressVideoExtension.dll"
-"staging\app.exe" "app.exe"
-"staging\Assets\Square44x44Logo.png" "Assets\Square44x44Logo.png"
-"staging\Assets\Square150x150Logo.png" "Assets\Square150x150Logo.png"

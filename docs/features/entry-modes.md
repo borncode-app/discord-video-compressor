@@ -10,7 +10,7 @@ The application supports three distinct entry paths, all leading to the same com
 
 ## Context Snapshot
 
-- Mode selection happens at `__main__` (line 277) based on `sys.argv`
+- Mode selection happens in `__main__` based on `sys.argv`
 - GUI mode: full Tkinter window with file pickers
 - CLI mode: standalone progress window + console output
 - Context menu: invokes CLI mode with the right-clicked file path
@@ -35,13 +35,13 @@ The application supports three distinct entry paths, all leading to the same com
 
 **Triggered by:** running `python app.py` with no arguments (or double-clicking the executable)
 
-**Entry point:** `__main__` block (line 277-281) → `root = tk.Tk()` → `App(root)` → `root.mainloop()`
+**Entry point:** the `__main__` block → `root = tk.Tk()` → `App(root)` → `root.mainloop()`
 
 **Flow:**
 1. Create Tkinter root window (500x350 pixels)
 2. `App.__init__()` calls `get_ffmpeg_path()` — shows error if not found
 3. User selects input file via file dialog → output path auto-generated
-4. User clicks "เริ่มบีบอัดให้ได้ ~9MB" button → `App.run()` starts compression
+4. User clicks "Compress to ~9MB" button → `App.run()` starts compression
 5. If the video is longer than 5 minutes, `confirm_long_video()` asks first
 6. Progress popup appears as `tk.Toplevel` (child of main window)
 7. On completion: message box with file path and size
@@ -62,7 +62,7 @@ The application supports three distinct entry paths, all leading to the same com
 5. Create standalone `tk.Tk()` progress window (not Toplevel)
 6. Run FFmpeg in background thread with progress parsing
 7. On success: print `OK: {output_path} ({size_mb:.2f} MB)` → show message box → exit(0)
-8. On cancel: print "ยกเลิกการบีบอัด" → exit(1)
+8. On cancel: print "Compression cancelled" → exit(1)
 9. On error: print `ERR: {error}` → exit(2)
 
 **Key difference from GUI mode:** This mode creates its own `tk.Tk()` root instead of a child
@@ -103,9 +103,9 @@ if __name__ == "__main__":
 ## File Selection
 
 ### GUI Mode
-- `pick_in()` (line 142): file dialog with video filter (`*.mp4;*.mkv;*.avi;*.mov;*.webm`)
+- `pick_in()`: file dialog with video filter (`*.mp4;*.mkv;*.avi;*.mov;*.webm`)
 - Auto-generates output filename: `{original_name}_compressed_9mb.mp4` in same directory
-- `pick_out()` (line 150): save dialog to customize output location
+- `pick_out()`: save dialog to customize output location
 
 ### CLI Mode
 - Input file comes from `sys.argv[1]`

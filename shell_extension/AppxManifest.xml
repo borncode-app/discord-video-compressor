@@ -10,13 +10,13 @@
     <Identity
         Name="DiscordVideoCompressor.ShellExtension"
         Publisher="CN=DiscordVideoCompressor"
-        Version="1.0.1.0"
+        Version="1.0.4.0"
         ProcessorArchitecture="x64" />
 
     <Properties>
-        <DisplayName>Compress to ~9MB</DisplayName>
-        <PublisherDisplayName>Discord Video Compressor</PublisherDisplayName>
-        <Description>Compress video files to ~9MB for Discord</Description>
+        <DisplayName>BornCode Compress</DisplayName>
+        <PublisherDisplayName>BornCode</PublisherDisplayName>
+        <Description>BornCode: compress videos to ~9MB for Discord</Description>
         <Logo>Assets\Square44x44Logo.png</Logo>
     </Properties>
 
@@ -36,8 +36,8 @@
         <Application Id="CompressVideo" Executable="app.exe" EntryPoint="Windows.FullTrustApplication">
             <uap:VisualElements
                 AppListEntry="none"
-                DisplayName="Compress to ~9MB"
-                Description="Compress video files to ~9MB for Discord"
+                DisplayName="BornCode Compress"
+                Description="BornCode: compress videos to ~9MB for Discord"
                 BackgroundColor="transparent"
                 Square150x150Logo="Assets\Square150x150Logo.png"
                 Square44x44Logo="Assets\Square44x44Logo.png" />

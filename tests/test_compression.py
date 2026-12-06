@@ -40,7 +40,7 @@ class TestCompressOnce:
         input_file.touch()
 
         with patch('app.subprocess.run', side_effect=self._make_subprocess_side_effect("10000.0")):
-            with pytest.raises(RuntimeError, match="ยาวเกินไป"):
+            with pytest.raises(RuntimeError, match="too long"):
                 compress_once("ffmpeg", "ffprobe", str(input_file), "out.mp4")
 
     def test_low_bitrate_prints_warning(self, tmp_path, capsys):
@@ -54,7 +54,7 @@ class TestCompressOnce:
              patch('app.os.path.getsize', return_value=8_000_000):
             compress_once("ffmpeg", "ffprobe", str(input_file), str(output_file))
         captured = capsys.readouterr()
-        assert "[เตือน]" in captured.out
+        assert "[Warning]" in captured.out
 
     def test_ffmpeg_receives_correct_bitrate(self, tmp_path):
         """FFmpeg command contains the calculated video bitrate."""

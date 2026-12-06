@@ -4,7 +4,7 @@ from app import build_ffmpeg_command, calculate_video_bitrate
 
 def test_too_long_video_raises():
     """Raises RuntimeError with Thai message when duration cannot fit target size."""
-    with pytest.raises(RuntimeError, match="ยาวเกินไป"):
+    with pytest.raises(RuntimeError, match="too long"):
         build_ffmpeg_command("ffmpeg", "in.mp4", "out.mp4", 10000.0)
 
 
@@ -12,7 +12,7 @@ def test_low_bitrate_prints_warning(capsys):
     """Prints Thai warning when bitrate is below MIN_VIDEO_BITRATE_KBPS."""
     build_ffmpeg_command("ffmpeg", "in.mp4", "out.mp4", 500.0)
     captured = capsys.readouterr()
-    assert "[เตือน]" in captured.out
+    assert "[Warning]" in captured.out
 
 
 def test_command_structure():
