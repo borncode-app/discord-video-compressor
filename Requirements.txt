@@ -1,2 +1,2 @@
-win10toast==0.9
-pyinstaller==6.15.0
+# Runtime: Python 3.12 standard library only (Tkinter).
+# Build and test tools: see requirements-dev.txt.
