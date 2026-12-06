@@ -48,6 +48,7 @@ desktop.ini
 # Video Output Folder
 # -------------------------------
 Output/
+rust/bench/*.mp4
 
 # -------------------------------
 # Shell Extension Build Artifacts

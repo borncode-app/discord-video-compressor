@@ -65,6 +65,8 @@ app.py
 | File | Role |
 |------|------|
 | `app.py` | All application code — GUI, CLI, compression logic |
+| `rust/parse-ffmpeg-time-rs/` | Rust port of `parse_ffmpeg_time()` (PyO3), gated by rust-anything |
+| `rust/bench/` | Profiling workloads and recorded inputs for the Rust port |
 | `VideoCompressor9MB.spec` | PyInstaller build configuration |
 | `setup_compress9mb.iss` | Inno Setup installer script with context menu registration |
 | `shell_extension/` | Native C++ COM DLL for Windows 11 context menu |
@@ -140,6 +142,26 @@ The progress window (`show_compress_progress()`) uses two threads:
 2. **Background thread** — runs the FFmpeg process, parses each stdout line with `parse_ffmpeg_time()`, and writes the computed percentage into a shared `state` dict (never touches widgets)
 
 `win.grab_set()` makes the window modal. GUI mode passes `parent` and blocks on `parent.wait_window(win)`; CLI mode passes no parent, so the function creates its own `tk.Tk()` root and blocks on `mainloop()`. The cancel button sets `state['cancelled']` and terminates the FFmpeg process; `poll()` then stops the progress bar and destroys the window from the main thread.
+
+## Rust Port
+
+`parse_ffmpeg_time()` is ported to Rust (`rust/parse-ffmpeg-time-rs/`, PyO3) with
+rust-anything. `app.py` loads the compiled module from the marked block at the end of
+the file, so the FFmpeg progress loop calls the Rust function when the module is built.
+The port keeps the original's behavior, including `None` for lines without `time=`
+and the same errors for non-string input.
+
+- Verified: 43/43 recorded cases match; `rust-anything gate` passes.
+- Measured: 2.1x faster than Python for the progress-parsing loop, bridge included.
+- Rebuild: `rust-anything build rust/parse-ffmpeg-time-rs` (requires the Rust toolchain).
+- Fallback: set `RUST_ANYTHING_UNIT_PARSE_FFMPEG_TIME=original` or `RUST_ANYTHING_MODE=old`.
+- Workloads: `python rust/bench/parse_workload.py` profiles the parser;
+  `python rust/bench/workload.py rust/bench/sample.mp4` runs the real compression pipeline headlessly.
+- Regenerate/verify: `rust-anything record`, `diff`, `bench`, `gate` on the crate.
+
+The remaining application code (GUI, FFmpeg invocation, bitrate calculation) is still
+Python; moving the whole app to a standalone Rust binary is the next, larger step.
+
 
 ## How to Extend
 

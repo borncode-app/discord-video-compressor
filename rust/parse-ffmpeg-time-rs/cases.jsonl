@@ -1,0 +1,43 @@
+{"fn": "parse_ffmpeg_time", "args": [{"a": {"b": "c"}}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["x"], "ok": null, "post": true}
+{"fn": "parse_ffmpeg_time", "args": [null], "error": "TypeError: expected string or bytes-like object, got 'NoneType'", "post": true}
+{"fn": "parse_ffmpeg_time", "args": [[]], "error": "TypeError: expected string or bytes-like object, got 'list'", "post": true}
+{"fn": "parse_ffmpeg_time", "args": [true], "error": "TypeError: expected string or bytes-like object, got 'bool'", "post": true}
+{"fn": "parse_ffmpeg_time", "args": [{"a": "b"}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "parse_ffmpeg_time", "args": [["a", 1]], "error": "TypeError: expected string or bytes-like object, got 'list'", "post": true}
+{"fn": "parse_ffmpeg_time", "args": [{}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "parse_ffmpeg_time", "args": [0], "error": "TypeError: expected string or bytes-like object, got 'int'", "post": true}
+{"fn": "parse_ffmpeg_time", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "parse_ffmpeg_time", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "error": "TypeError: expected string or bytes-like object, got 'dict'", "post": true}
+{"fn": "parse_ffmpeg_time", "args": [[3, 1, 2]], "error": "TypeError: expected string or bytes-like object, got 'list'", "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["frame=  100 fps= 25 q=28.0 size=    1024kB time=00:01:05.04 bitrate= 900.0kbits/s speed=1.1x"], "ok": 65.04, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["frame=  200 fps= 25 q=28.0 size=    2048kB time=00:02:10.08 bitrate= 900.0kbits/s speed=1.1x"], "ok": 130.08, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["frame=  300 fps= 25 q=28.0 size=    3072kB time=01:30.50 bitrate= 900.0kbits/s speed=1.0x"], "ok": 90.5, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["frame=  400 fps= 25 q=28.0 size=    4096kB time=45.20 bitrate= 900.0kbits/s speed=1.0x"], "ok": 45.2, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["frame=  500 fps= 25 q=28.0 size=    5120kB time=01:02:03.50 bitrate=900.0kbits/s speed=0.9x"], "ok": 3723.5, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["frame=  600 fps= 30 q=20.0 size=    6144kB time=12:34:56.78 bitrate=1200.0kbits/s speed=2.0x"], "ok": 45296.78, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["frame=  700 fps= 30 q=20.0 size=    7168kB time=99:59:59.999 bitrate=1200.0kbits/s speed=2.0x"], "ok": 359999.999, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["size=    8192kB time=00:00:00.00 bitrate=N/A speed=N/A"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=00:00:00.001"], "ok": 0.001, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=00:00:01.500"], "ok": 1.5, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=00:01.5"], "ok": 1.5, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=01:02.5"], "ok": 62.5, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=1:02:03"], "ok": {"$float": "3723.0"}, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=1:2:3.4"], "ok": 3723.4, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=45"], "ok": {"$float": "45.0"}, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=45.2"], "ok": 45.2, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=000:000:000.000"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=23:59:59.999"], "ok": 86399.999, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=120:00"], "ok": {"$float": "7200.0"}, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=0:0:0"], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["Stream #0:0: Video: h264, yuv420p, 1280x720, 30 fps"], "ok": null, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["Press [q] to stop, [?] for help"], "ok": null, "post": true}
+{"fn": "parse_ffmpeg_time", "args": [""], "ok": null, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["   "], "ok": null, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=abc"], "ok": null, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=-1.5"], "ok": null, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=1.5 time=2.5"], "ok": 1.5, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["prefix time=00:10:00.25 suffix"], "ok": 600.25, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["กำลังบีบอัด… time=00:00:05.00"], "ok": {"$float": "5.0"}, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["frame=1 time=00:00:00."], "ok": {"$float": "0.0"}, "post": true}
+{"fn": "parse_ffmpeg_time", "args": ["time=.:."], "error": "ValueError: invalid literal for int() with base 10: '.'", "post": true}
