@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-07-11: Shared progress popup with thread-safe UI updates
+
+- **Decision**: Extract `build_ffmpeg_command()` (validate + build FFmpeg args) and `show_compress_progress()` (progress window) as shared functions for GUI and CLI modes, still inside app.py. The FFmpeg-reading thread only writes to shared state; widgets update from the main thread via `after()` polling.
+- **Why**: The duplicated popup caused a real bug — CLI/right-click mode skipped the too-long-video check and launched FFmpeg with a negative bitrate. The old code also updated Tkinter widgets from a background thread, violating the project's own thread-safety rule.
+- **Impact**: CLI/right-click errors now show a dialog (users without a console see failures). Any popup change now happens in one place. app.py stays a single-file monolith.
+
 ## 2026-05-16: Obsidian-compatible documentation system
 
 - **Decision**: Install a modular documentation system with hub-and-spoke architecture, migrating content from the monolithic AGENTS.md into focused docs.
