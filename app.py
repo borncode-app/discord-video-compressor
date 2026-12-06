@@ -6,6 +6,7 @@ import subprocess, os, re, shlex, sys
 TARGET_FILESIZE_MB = 8.2
 AUDIO_BITRATE_KBPS = 128
 MIN_VIDEO_BITRATE_KBPS = 64
+MAX_WARN_DURATION_SECONDS = 300  # 5 นาที: เตือนก่อนบีบอัดวิดีโอยาว
 
 def calculate_video_bitrate(duration, target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS):
     target_total_kbps = (target_mb * 8 * 1024) / duration
@@ -53,6 +54,30 @@ def parse_ffmpeg_time(line):
     else:
         h, m, s = 0, 0, float(parts[0])
     return h*3600 + m*60 + s
+
+def format_duration_thai(seconds):
+    # แสดงความยาววิดีโอเป็นข้อความไทยแบบสั้น (ชั่วโมง/นาที/วินาที)
+    total = max(0, int(seconds))
+    hours, remainder = divmod(total, 3600)
+    minutes, secs = divmod(remainder, 60)
+    if hours:
+        return f"{hours} ชั่วโมง {minutes} นาที"
+    if minutes:
+        return f"{minutes} นาที {secs} วินาที"
+    return f"{secs} วินาที"
+
+def confirm_long_video(duration, parent=None):
+    # วิดีโอที่ยาวเกิน 5 นาทีจะใช้เวลาบีบอัดนานและคุณภาพอาจลดลง: ถามก่อนทุกครั้ง
+    if duration <= MAX_WARN_DURATION_SECONDS:
+        return True
+    message = (
+        f"วิดีโอนี้ยาว {format_duration_thai(duration)} (เกิน 5 นาที)\n\n"
+        "การบีบอัดอาจใช้เวลานาน และคุณภาพวิดีโออาจลดลงมาก\n"
+        "ต้องการบีบอัดต่อหรือไม่?"
+    )
+    if parent is not None:
+        return messagebox.askyesno("วิดีโอยาวเกิน 5 นาที", message, parent=parent)
+    return messagebox.askyesno("วิดีโอยาวเกิน 5 นาที", message)
 
 def build_ffmpeg_command(ffmpeg_path, input_file, output_file, duration,
                          target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS):
@@ -177,6 +202,9 @@ class App:
         try:
             dur = get_video_duration(self.ffprobe_path, i)
             ffmpeg_cmd = build_ffmpeg_command(self.ffmpeg_path, i, o, dur)
+            if not confirm_long_video(dur, parent=self.m):
+                self.status.set("ยกเลิกการบีบอัด")
+                return
             cancelled = show_compress_progress(ffmpeg_cmd, dur, parent=self.m)
             if not cancelled:
                 mb = os.path.getsize(o) / (1024 * 1024)
@@ -201,6 +229,9 @@ def cli_entry(p):
     try:
         dur = get_video_duration(fp, p)
         ffmpeg_cmd = build_ffmpeg_command(ff, p, out, dur)  # ตรวจสอบบิตเรตก่อนเริ่ม (เหมือนโหมด GUI)
+        if not confirm_long_video(dur):
+            print("ยกเลิก: ผู้ใช้ไม่ต้องการบีบอัดวิดีโอที่ยาวเกิน 5 นาที")
+            sys.exit(1)
         cancelled = show_compress_progress(ffmpeg_cmd, dur)
         if not cancelled:
             mb = os.path.getsize(out) / (1024 * 1024)

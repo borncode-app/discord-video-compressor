@@ -5,6 +5,20 @@
 
 ---
 
+## 2026-12-06: Video-only context menu and 5-minute warning
+
+- **Decision**: The Explorer command is registered only for video extensions (MSIX `ItemType` per extension, Inno Setup `SystemFileAssociations\video`, manual `register.reg` per extension), never under `*`. The C++ `GetState()` returns `ECS_HIDDEN` unless every selected item is a video. Videos longer than 5 minutes (`MAX_WARN_DURATION_SECONDS = 300`) ask Yes/No before compression in GUI, CLI, and right-click modes.
+- **Why**: A `*` registration made "Compress to ~9MB" appear on documents, folders, and programs. Long videos cannot reach ~8.2 MB without a large quality drop and take much longer to encode, so the user should decide before the process starts.
+- **Impact**: Old `*` registry keys must be removed on upgrade. The bitrate validation still runs before the warning, so an impossible video still fails fast with the existing Thai error instead of asking.
+
+## 2026-12-06: Rust port of parse_ffmpeg_time
+
+- **Decision**: Move the per-line FFmpeg progress parser to Rust (`rust/parse-ffmpeg-time-rs`, PyO3) with rust-anything. `app.py` loads it from the generated enable block (moved above `if __name__ == "__main__"` so the running app uses it too) and falls back to Python when the module is absent.
+- **Why**: It is the only CPU work the app does while FFmpeg runs. rust-anything recorded 43 cases, `gate` passes, and the report measures 2.6x (1.3 µs → 502 ns per call, bridge included). Overall compression time stays FFmpeg-bound.
+- **Impact**: PyInstaller now bundles `_native.pyd`; rebuild with `rust-anything build` after changing `port.rs`. The `.pyd` is git-ignored, so a fresh clone falls back to Python until built.
+
+---
+
 ## 2026-07-11: Shared progress popup with thread-safe UI updates
 
 - **Decision**: Extract `build_ffmpeg_command()` (validate + build FFmpeg args) and `show_compress_progress()` (progress window) as shared functions for GUI and CLI modes, still inside app.py. The FFmpeg-reading thread only writes to shared state; widgets update from the main thread via `after()` polling.

@@ -36,6 +36,15 @@ The application has three core constants that control compression behavior. Unde
 | `TARGET_FILESIZE_MB` | 8.2 | `app.py` line 6 | Target output file size in MB |
 | `AUDIO_BITRATE_KBPS` | 128 | `app.py` line 7 | Constant audio bitrate in kbps |
 | `MIN_VIDEO_BITRATE_KBPS` | 64 | `app.py` line 8 | Minimum video bitrate warning threshold |
+| `MAX_WARN_DURATION_SECONDS` | 300 | `app.py` line 9 | Ask the user before compressing a video longer than 5 minutes |
+
+### Warning threshold
+
+`MAX_WARN_DURATION_SECONDS = 300` (5 minutes). `confirm_long_video()` calls
+`messagebox.askyesno()` before the progress window opens. The order matters: the bitrate command is
+built first, so a video that is too long for a positive bitrate still fails with the existing Thai
+error instead of asking. The warning is used by the GUI, the CLI, and (through the CLI) the
+right-click menu. `format_duration_thai()` turns seconds into `H ชั่วโมง M นาที` / `M นาที S วินาที`.
 
 ### Why 8.2 MB?
 

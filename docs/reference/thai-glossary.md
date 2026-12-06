@@ -54,6 +54,12 @@ Strings listed in order of appearance in code (`app.py`).
 | ผิดพลาด | Error occurred | 180 | Generic error title |
 | วิดีโอยาวเกินไปสำหรับงบขนาดไฟล์/เสียงปัจจุบัน | Video too long for current file size/audio budget | 47, 166 | Runtime error |
 | [เตือน] บิตเรตวิดีโอต่ำมาก: {v_kbps:.2f} kbps | [Warning] Very low video bitrate: {v_kbps:.2f} kbps | 49, 168 | Console warning |
+| วิดีโอยาวเกิน 5 นาที | Video longer than 5 minutes | 56, 62 | Long-video warning title |
+| วิดีโอนี้ยาว {duration} (เกิน 5 นาที) | This video is {duration} long (over 5 minutes) | 57 | Warning body line 1 |
+| การบีบอัดอาจใช้เวลานาน และคุณภาพวิดีโออาจลดลงมาก | Compression may take a long time and quality may drop a lot | 58 | Warning body line 2 |
+| ต้องการบีบอัดต่อหรือไม่? | Do you want to continue compressing? | 59 | Warning question |
+| {h} ชั่วโมง {m} นาที / {m} นาที {s} วินาที / {s} วินาที | Duration in Thai (hours/minutes/seconds) | 44-48 | format_duration_thai() |
+| ยกเลิก: ผู้ใช้ไม่ต้องการบีบอัดวิดีโอที่ยาวเกิน 5 นาที | Cancelled: user declined a video over 5 minutes | 217 | CLI cancel output |
 | เลือกไฟล์วิดีโอ | Select video file | 143 | File dialog title |
 | ตำแหน่งผลลัพธ์ | Output location | 152 | Save dialog title |
 | บีบอัดสำเร็จ | Compression successful | 267 | Success dialog title |

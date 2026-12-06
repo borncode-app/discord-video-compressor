@@ -42,8 +42,9 @@ The application supports three distinct entry paths, all leading to the same com
 2. `App.__init__()` calls `get_ffmpeg_path()` — shows error if not found
 3. User selects input file via file dialog → output path auto-generated
 4. User clicks "เริ่มบีบอัดให้ได้ ~9MB" button → `App.run()` starts compression
-5. Progress popup appears as `tk.Toplevel` (child of main window)
-6. On completion: message box with file path and size
+5. If the video is longer than 5 minutes, `confirm_long_video()` asks first
+6. Progress popup appears as `tk.Toplevel` (child of main window)
+7. On completion: message box with file path and size
 
 **Key files:** `app.py` lines 123-180
 
@@ -54,16 +55,18 @@ The application supports three distinct entry paths, all leading to the same com
 **Entry point:** `__main__` block → `cli_entry(sys.argv[1])`
 
 **Flow:**
-1. Get FFmpeg path — print error and exit(1) if not found
+1. Get FFmpeg path - print error and exit(1) if not found
 2. Auto-generate output path: `{input_name}_compressed_9mb.mp4` in same directory
 3. Calculate bitrate and build FFmpeg command
-4. Create standalone `tk.Tk()` progress window (not Toplevel)
-5. Run FFmpeg in background thread with progress parsing
-6. On success: print `OK: {output_path} ({size_mb:.2f} MB)` → show message box → exit(0)
-7. On cancel: print "ยกเลิกการบีบอัด" → exit(1)
-8. On error: print `ERR: {error}` → exit(2)
+4. If the video is longer than 5 minutes, ask Yes/No before doing any work; No exits with code 1
+5. Create standalone `tk.Tk()` progress window (not Toplevel)
+6. Run FFmpeg in background thread with progress parsing
+7. On success: print `OK: {output_path} ({size_mb:.2f} MB)` → show message box → exit(0)
+8. On cancel: print "ยกเลิกการบีบอัด" → exit(1)
+9. On error: print `ERR: {error}` → exit(2)
 
-**Key difference from GUI mode:** Creates its own `tk.Tk()` root (not `tk.Toplevel`). The progress popup code is duplicated rather than shared with the GUI mode.
+**Key difference from GUI mode:** This mode creates its own `tk.Tk()` root instead of a child
+`tk.Toplevel`; both modes share `show_compress_progress()` and `parse_ffmpeg_time()`.
 
 **Key files:** `app.py` lines 182-275
 
@@ -72,11 +75,15 @@ The application supports three distinct entry paths, all leading to the same com
 **Triggered by:** right-clicking a video file in Windows Explorer → "Compress to ~9MB"
 
 **Mechanism:**
-1. The Inno Setup installer writes registry keys under `HKEY_LOCAL_MACHINE\Software\Classes\*\shell\CompressTo9MB`
-2. The registry command invokes `VideoCompressor9MB.exe "%1"` where `%1` is the right-clicked file path
-3. This passes through to CLI mode (`cli_entry(sys.argv[1])`)
+1. The Inno Setup installer writes video-only registry keys under
+   `HKEY_LOCAL_MACHINE\Software\Classes\SystemFileAssociations\video\shell\CompressTo9MB`
+2. The registry command invokes `app.exe "%1"` where `%1` is the right-clicked file path
+3. This passes through to CLI mode (`cli_entry(sys.argv[1])`), including the 5-minute warning
 
-**Alternative (Windows 11):** The C++ COM shell extension (`shell_extension/`) adds the same menu item via the modern Windows 11 context menu. See [[docs/integrations/shell-extension]] for details.
+**Alternative (Windows 11):** The C++ COM shell extension (`shell_extension/`) adds the same menu
+item directly to the modern Windows 11 context menu. The MSIX manifest lists only video
+extensions (no `*`), and `GetState()` hides the command for any non-video selection. See
+[[docs/integrations/shell-extension]] for details.
 
 **Key files:** `setup_compress9mb.iss` (registry keys), `shell_extension/CompressVideoExtension.cpp` (COM DLL)
 
@@ -107,6 +114,8 @@ if __name__ == "__main__":
 
 ## Supported Video Formats
 
+The GUI file picker offers the five common containers:
+
 | Format | Extension |
 |--------|-----------|
 | MPEG-4 | `.mp4` |
@@ -114,6 +123,9 @@ if __name__ == "__main__":
 | AVI | `.avi` |
 | QuickTime | `.mov` |
 | WebM | `.webm` |
+
+The Windows 11 right-click menu additionally appears for `.m4v`, `.wmv`, `.flv`, `.ts`, `.mts`,
+`.m2ts`, `.mpg`, `.mpeg`, `.3gp`, and `.ogv`. CLI mode accepts any path FFmpeg can open.
 
 Output is always `.mp4` regardless of input format.
 
