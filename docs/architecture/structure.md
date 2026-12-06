@@ -6,11 +6,11 @@
 
 ## Overview
 
-The entire application lives in `app.py` — a 282-line Python file containing three helper functions, one GUI class, and one CLI entry function. The architecture prioritizes simplicity over modularity: no packages, no imports beyond stdlib + Tkinter, no configuration files.
+The entire application lives in `app.py` — a 229-line Python file containing six helper functions, one GUI class, and one CLI entry function. The architecture prioritizes simplicity over modularity: no packages, no imports beyond stdlib + Tkinter, no configuration files.
 
 ## Context Snapshot
 
-- Single file: `app.py` (282 lines)
+- Single file: `app.py` (229 lines)
 - No package structure, no external Python dependencies at runtime
 - Two modes: GUI (Tkinter) and CLI (command-line argument)
 - Threading for FFmpeg progress tracking (background thread + Tkinter main loop)
@@ -39,19 +39,24 @@ app.py
 │   ├── AUDIO_BITRATE_KBPS = 128
 │   └── MIN_VIDEO_BITRATE_KBPS = 64
 │
-├── Helper Functions (lines 10-55)
+├── Helper Functions (lines 10-77)
+│   ├── calculate_video_bitrate()   — bitrate formula (target size / duration)
 │   ├── get_ffmpeg_path()           — locate FFmpeg binary (app dir → system PATH → None)
 │   ├── get_video_duration()        — extract duration via ffprobe
-│   └── compress_once()             — calculate bitrate + run FFmpeg
+│   ├── parse_ffmpeg_time()         — parse `time=` progress lines into seconds
+│   ├── build_ffmpeg_command()      — validate bitrate + build FFmpeg args (shared)
+│   └── compress_once()             — run FFmpeg synchronously (no progress UI)
 │
-├── App Class (lines 57-180)
+├── show_compress_progress() (lines 79-136)
+│   └── shared progress window + cancel, used by both GUI and CLI modes
+│
+├── App Class (lines 138-189)
 │   ├── __init__()                  — create Tkinter GUI window
-│   ├── show_progress_popup()       — threaded progress bar with cancel
 │   ├── pick_in() / pick_out()      — file selection dialogs
 │   └── run()                       — start compression from GUI
 │
-└── Entry Points (lines 182-281)
-    ├── cli_entry()                 — CLI mode with standalone progress window
+└── Entry Points (lines 191-228)
+    ├── cli_entry()                 — CLI mode (standalone progress window + dialogs)
     └── __main__                    — select mode based on sys.argv
 ```
 
@@ -129,14 +134,12 @@ User Input
 
 ## Threading Model
 
-The progress popup uses two threads:
+The progress window (`show_compress_progress()`) uses two threads:
 
-1. **Main thread** — runs Tkinter event loop, updates UI elements via `popup.update()`
-2. **Background thread** — runs FFmpeg process, parses stdout for `time=HH:MM:SS`, calculates percentage
+1. **Main thread** — runs the Tkinter event loop and owns all widgets; a `poll()` callback scheduled via `win.after(100, ...)` reads shared state and updates the progress bar/label
+2. **Background thread** — runs the FFmpeg process, parses each stdout line with `parse_ffmpeg_time()`, and writes the computed percentage into a shared `state` dict (never touches widgets)
 
-The `popup.grab_set()` makes the popup modal. `self.m.wait_window(popup)` blocks the main window until the popup closes. The cancel button sets a `cancelled` flag and terminates the FFmpeg process.
-
-Note: CLI mode (`cli_entry`) duplicates this entire threading setup with a standalone `tk.Tk()` instead of `tk.Toplevel()`. This is accepted duplication for simplicity.
+`win.grab_set()` makes the window modal. GUI mode passes `parent` and blocks on `parent.wait_window(win)`; CLI mode passes no parent, so the function creates its own `tk.Tk()` root and blocks on `mainloop()`. The cancel button sets `state['cancelled']` and terminates the FFmpeg process; `poll()` then stops the progress bar and destroys the window from the main thread.
 
 ## How to Extend
 
@@ -157,8 +160,8 @@ Note: CLI mode (`cli_entry`) duplicates this entire threading setup with a stand
 ## Decision Trace
 
 - **Decision**: Single-file monolith over package structure
-- **Why**: 282 lines is manageable in one file. Avoids import complexity, reduces PyInstaller configuration, and simplifies the build.
-- **Impact**: Some code duplication (CLI progress popup mirrors GUI progress popup). Accepted tradeoff.
+- **Why**: ~230 lines is manageable in one file. Avoids import complexity, reduces PyInstaller configuration, and simplifies the build.
+- **Impact**: GUI and CLI share `build_ffmpeg_command()` and `show_compress_progress()`; the earlier popup duplication was removed in 2026-07 (see [[decisions]]).
 
 ---
 

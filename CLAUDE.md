@@ -66,6 +66,7 @@ discord-video-compressor/
 │   └── reference/
 │       ├── constants.md         # Tunable constants and Discord limits
 │       └── thai-glossary.md     # Thai-English UI string reference
+├── tests/                       # pytest unit tests (FFmpeg mocked)
 ├── app.py                       # Main application (GUI + CLI + logic)
 ├── VideoCompressor9MB.spec      # PyInstaller build config
 ├── setup_compress9mb.iss        # Inno Setup installer script
@@ -152,7 +153,6 @@ When creating or significantly modifying a feature:
 - **Thai-only UI** — see [[docs/reference/thai-glossary]]
 - **FFmpeg required but not in repo** — see [[docs/integrations/ffmpeg]]
 - **Bitrate formula is approximate** — output may vary; see [[docs/reference/constants]]
-- **app.py duplicates CLI progress popup** — potential refactoring target
 
 ---
 
