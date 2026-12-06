@@ -71,8 +71,8 @@ progress-loop overhead (1.3 µs → 502 ns, 2.6x, 43/43 recorded cases).
 
 ## Install
 
-1. **Installer** — run `Setup_BornCodeCompress.exe` from Releases, or
-2. **Portable** — keep `app.exe`, `ffmpeg.exe`, `ffprobe.exe` together, or
+1. **Installer** — [download `Setup_BornCodeCompress.exe`](https://github.com/borncode-app/discord-video-compressor/releases/latest/download/Setup_BornCodeCompress.exe) (includes FFmpeg), or
+2. **Portable** — [download `BornCodeCompress.exe`](https://github.com/borncode-app/discord-video-compressor/releases/latest/download/BornCodeCompress.exe) and keep `ffmpeg.exe`, `ffprobe.exe` together, or
 3. **Windows 11 menu** —
 
 ```powershell
