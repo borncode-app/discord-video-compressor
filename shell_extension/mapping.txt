@@ -1,5 +1,6 @@
 ﻿[Files]
-"AppxManifest.xml" "C:\Users\snowb4ll\Documents\discord-video-compressor\shell_extension\AppxManifest.xml"
-"CompressVideoExtension.dll" "C:\Users\snowb4ll\Documents\discord-video-compressor\shell_extension\CompressVideoExtension.dll"
-"Assets\Square44x44Logo.png" "C:\Users\snowb4ll\Documents\discord-video-compressor\shell_extension\Assets\Square44x44Logo.png"
-"Assets\Square150x150Logo.png" "C:\Users\snowb4ll\Documents\discord-video-compressor\shell_extension\Assets\Square150x150Logo.png"
+"staging\AppxManifest.xml" "AppxManifest.xml"
+"staging\CompressVideoExtension.dll" "CompressVideoExtension.dll"
+"staging\app.exe" "app.exe"
+"staging\Assets\Square44x44Logo.png" "Assets\Square44x44Logo.png"
+"staging\Assets\Square150x150Logo.png" "Assets\Square150x150Logo.png"

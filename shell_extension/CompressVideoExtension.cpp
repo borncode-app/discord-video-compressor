@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <shobjidl.h>
 #include <shlwapi.h>
+#include <cwctype>
 #include <string>
 
 #pragma comment(lib, "shlwapi.lib")
@@ -13,6 +14,59 @@ static const CLSID CLSID_CompressVideo =
     {0xD4A8C520, 0xE1C2, 0x4F3E, {0x9B, 0x7A, 0x4A, 0x8D, 0x6C, 0x3E, 0x5F, 0x21}};
 
 static LONG g_cRef = 0;
+
+static bool HasVideoExtension(const std::wstring& path) {
+    const size_t dot = path.find_last_of(L'.');
+    const size_t slash = path.find_last_of(L"\\/");
+    if (dot == std::wstring::npos || (slash != std::wstring::npos && dot < slash))
+        return false;
+
+    std::wstring ext = path.substr(dot);
+    for (auto& c : ext)
+        c = static_cast<wchar_t>(towlower(c));
+
+    static const wchar_t* kVideoExtensions[] = {
+        L".mp4", L".m4v", L".mkv", L".avi", L".mov", L".webm",
+        L".wmv", L".flv", L".ts",  L".mts", L".m2ts", L".mpg",
+        L".mpeg", L".3gp", L".ogv"
+    };
+    for (const wchar_t* candidate : kVideoExtensions) {
+        if (ext == candidate)
+            return true;
+    }
+    return false;
+}
+
+static bool ItemIsVideo(IShellItem* item) {
+    if (!item)
+        return false;
+    LPWSTR pName = NULL;
+    bool isVideo = false;
+    if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &pName)) && pName) {
+        isVideo = HasVideoExtension(pName);
+        CoTaskMemFree(pName);
+    }
+    return isVideo;
+}
+
+static bool AllItemsAreVideos(IShellItemArray* items) {
+    if (!items)
+        return false;
+    DWORD count = 0;
+    if (FAILED(items->GetCount(&count)) || count == 0)
+        return false;
+    for (DWORD i = 0; i < count; ++i) {
+        IShellItem* item = NULL;
+        if (FAILED(items->GetItemAt(i, &item)) || !item)
+            return false;
+        const bool isVideo = ItemIsVideo(item);
+        item->Release();
+        if (!isVideo)
+            return false;
+    }
+    return true;
+}
+
 
 static std::wstring FindAppExe() {
     HKEY hKey;
@@ -84,14 +138,15 @@ public:
         return S_OK;
     }
 
-    STDMETHODIMP GetState(IShellItemArray*, BOOL, EXPCMDSTATE* pState) {
+    STDMETHODIMP GetState(IShellItemArray* psiArray, BOOL, EXPCMDSTATE* pState) {
         if (!pState) return E_POINTER;
-        *pState = ECS_ENABLED;
+        *pState = AllItemsAreVideos(psiArray) ? ECS_ENABLED : ECS_HIDDEN;
         return S_OK;
     }
 
     STDMETHODIMP Invoke(IShellItemArray* psiArray, IBindCtx*) {
         if (!psiArray) return S_OK;
+        if (!AllItemsAreVideos(psiArray)) return S_OK;
         DWORD count = 0;
         psiArray->GetCount(&count);
         if (count == 0) return S_OK;
