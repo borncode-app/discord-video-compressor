@@ -62,7 +62,7 @@ The application supports three distinct entry paths, all leading to the same com
 5. Create standalone `tk.Tk()` progress window (not Toplevel)
 6. Run FFmpeg in background thread with progress parsing
 7. On success: print `OK: {output_path} ({size_mb:.2f} MB)` → show message box → exit(0)
-8. On cancel: print "Compression cancelled" → exit(1)
+8. On cancel: stop FFmpeg, delete the unfinished output, print "Compression cancelled" → exit(1)
 9. On error: print `ERR: {error}` → exit(2)
 
 **Key difference from GUI mode:** This mode creates its own `tk.Tk()` root instead of a child

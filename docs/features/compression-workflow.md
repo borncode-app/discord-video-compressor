@@ -6,7 +6,7 @@
 
 ## Overview
 
-The core feature takes an input video, calculates the optimal video bitrate to hit ~8.2 MB, executes FFmpeg with that bitrate, and shows real-time progress with a cancel button. The workflow is identical in GUI and CLI modes — only the window setup differs.
+The core feature takes an input video, calculates the optimal video bitrate to hit ~8.2 MB, executes FFmpeg with that bitrate, and shows real-time progress with a cancel button. Cancelling stops FFmpeg and removes the unfinished output. The workflow is identical in GUI and CLI modes — only the window setup differs.
 
 ## Context Snapshot
 

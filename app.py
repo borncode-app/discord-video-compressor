@@ -2,7 +2,7 @@
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from tkinter import font as tkfont
-import subprocess, os, re, shlex, sys
+import subprocess, os, re, shlex, sys, time
 
 TARGET_FILESIZE_MB = 8.2
 AUDIO_BITRATE_KBPS = 128
@@ -33,7 +33,7 @@ def ui_font(size=10, weight="normal"):
 
 def apply_brand_icon(window):
     try:
-        window.iconbitmap(resource_path("assets", "brand", "borncode.ico"))
+        window.iconbitmap(resource_path("assets", "brand", "borncode-video.ico"))
     except Exception:
         pass
 
@@ -135,6 +135,20 @@ def build_ffmpeg_command(ffmpeg_path, input_file, output_file, duration,
     return [ffmpeg_path,'-y','-i',input_file,'-c:v','libx264','-b:v',f'{int(v_kbps)}k',
             '-preset','faster','-vsync','0','-c:a','aac','-b:a',f'{int(audio_kbps)}k', output_file]
 
+def remove_partial_output(path):
+    # Delete an unfinished encode; retry briefly because FFmpeg may still hold the handle.
+    if not path:
+        return
+    for _ in range(20):
+        try:
+            if os.path.exists(path):
+                os.remove(path)
+            return
+        except FileNotFoundError:
+            return
+        except OSError:
+            time.sleep(0.1)
+
 def compress_once(ffmpeg_path, ffprobe_path, input_file, output_file,
                   target_mb=TARGET_FILESIZE_MB, audio_kbps=AUDIO_BITRATE_KBPS):
     if not os.path.exists(input_file):
@@ -142,8 +156,12 @@ def compress_once(ffmpeg_path, ffprobe_path, input_file, output_file,
     dur = get_video_duration(ffprobe_path, input_file)
     cmd = build_ffmpeg_command(ffmpeg_path, input_file, output_file, dur, target_mb, audio_kbps)
     print("FFmpeg:", shlex.join(cmd))
-    subprocess.run(cmd, capture_output=True, text=True, check=True,
-                   creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
+    try:
+        subprocess.run(cmd, capture_output=True, text=True, check=True,
+                       creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
+    except subprocess.CalledProcessError:
+        remove_partial_output(output_file)
+        raise
     return os.path.getsize(output_file)/(1024*1024)
 
 def show_compress_progress(ffmpeg_cmd, duration, parent=None):
@@ -172,6 +190,7 @@ def show_compress_progress(ffmpeg_cmd, duration, parent=None):
                            activebackground="#DCEBFB", activeforeground=BRAND_BLUE,
                            relief="solid", bd=1, padx=10, pady=3, cursor="hand2")
     cancel_btn.pack(side='right')
+    win.protocol("WM_DELETE_WINDOW", on_cancel)
     style = ttk.Style(win)
     try:
         style.theme_use("clam")
@@ -189,18 +208,22 @@ def show_compress_progress(ffmpeg_cmd, duration, parent=None):
     pb.start(10)
     def run_ffmpeg():
         creationflags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-        state['proc'] = subprocess.Popen(ffmpeg_cmd, stdout=subprocess.PIPE,
-                                         stderr=subprocess.STDOUT, text=True,
-                                         creationflags=creationflags)
-        for line in state['proc'].stdout:
-            sec = parse_ffmpeg_time(line)
-            if sec is not None and duration > 0:
-                state['percent'] = int((sec/duration)*100)
-            if state['cancelled']:
-                state['proc'].terminate()
-                break
-        state['proc'].wait()
-        state['done'] = True
+        try:
+            state['proc'] = subprocess.Popen(ffmpeg_cmd, stdout=subprocess.PIPE,
+                                             stderr=subprocess.STDOUT, text=True,
+                                             creationflags=creationflags)
+            for line in state['proc'].stdout:
+                sec = parse_ffmpeg_time(line)
+                if sec is not None and duration > 0:
+                    state['percent'] = int((sec/duration)*100)
+                if state['cancelled']:
+                    state['proc'].terminate()
+                    break
+            returncode = state['proc'].wait()
+            if state['cancelled'] or returncode != 0:
+                remove_partial_output(ffmpeg_cmd[-1])
+        finally:
+            state['done'] = True
     def poll():
         if state['done'] or state['cancelled']:
             pb.stop()  # Stop the indeterminate timer first, or Tcl raises "application has been destroyed"
@@ -219,6 +242,8 @@ def show_compress_progress(ffmpeg_cmd, duration, parent=None):
         win.mainloop()
     else:
         parent.wait_window(win)
+    if state['cancelled']:
+        remove_partial_output(ffmpeg_cmd[-1])
     return state['cancelled']
 
 class App:
@@ -238,7 +263,7 @@ class App:
         header = tk.Frame(m, bg=BRAND_SURFACE)
         header.pack(fill="x", pady=(14, 2), padx=20)
         self._logo = None
-        logo_file = resource_path("assets", "brand", "borncode-horizontal-color.png")
+        logo_file = resource_path("assets", "brand", "borncode-video-horizontal.png")
         if os.path.exists(logo_file):
             logo = tk.PhotoImage(file=logo_file)
             factor = max(1, round(logo.width() / 260))

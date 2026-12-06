@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/brand/borncode-horizontal-color.png" width="300" alt="BornCode">
+<img src="assets/brand/borncode-video-horizontal.png" width="360" alt="BornCode">
 
 # Compress to ~9MB
 
@@ -28,7 +28,8 @@ It is registered **only for video files**, so documents, folders, and programs n
 
 Supported: `.mp4` `.m4v` `.mkv` `.avi` `.mov` `.webm` `.wmv` `.flv` `.ts` `.mts` `.m2ts` `.mpg` `.mpeg` `.3gp` `.ogv`
 
-Output is always `{name}_compressed_9mb.mp4` next to the source.
+Output is always `{name}_compressed_9mb.mp4` next to the source. Cancelling (or closing) the
+progress window stops FFmpeg and deletes the unfinished output.
 
 ---
 

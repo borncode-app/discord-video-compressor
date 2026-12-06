@@ -10,7 +10,7 @@ Source of truth in code:
 | --- | --- |
 | Colour and font tokens | `app.py` (`BRAND_*`, `ui_font`) |
 | Shared widgets | `app.py` (`brand_button`, `brand_entry`, `apply_brand_icon`) |
-| Logo and icon | `assets/brand/` |
+| Logo and icon | `assets/brand/borncode-video-horizontal.png`, `assets/brand/borncode-video.ico` |
 | Main window | `app.py` (`App`) |
 | Progress window | `app.py` (`show_compress_progress`) |
 | Context menu | `shell_extension/CompressVideoExtension.cpp`, `AppxManifest.xml` |
@@ -72,7 +72,7 @@ Contrast: `#2D4799` on `#F5F8FC` = 7.97:1; `#16213E` on `#F5F8FC` = 14.92:1; whi
 
 ## 6. Icons
 
-- `assets/brand/borncode.ico` — multi-size app/window/installer icon, made from the BornCode mark.
+- `assets/brand/borncode-video.ico` — multi-size app/window/installer icon, BornCode mark + film/play badge.
 - `shell_extension/Assets/Square44x44Logo.png` and `Square150x150Logo.png` — MSIX package logos.
 - The Explorer command returns the installed `app.exe` for its menu icon.
 
