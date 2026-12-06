@@ -4,9 +4,13 @@
 a = Analysis(
     ['app.py'],
     pathex=[],
-    binaries=[],
-    datas=[],
-    hiddenimports=[],
+    binaries=[
+        ('rust/parse-ffmpeg-time-rs/python/parse_ffmpeg_time_rs/_native.pyd', 'parse_ffmpeg_time_rs'),
+    ],
+    datas=[
+        ('rust/parse-ffmpeg-time-rs/python/parse_ffmpeg_time_rs/__init__.py', 'parse_ffmpeg_time_rs'),
+    ],
+    hiddenimports=['parse_ffmpeg_time_rs'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -22,7 +26,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='VideoCompressor9MB',
+    name='app',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

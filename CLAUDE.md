@@ -12,7 +12,7 @@
 |-------|-------|
 | Name | Video Compressor to ~9MB |
 | Type | Desktop utility (Windows) |
-| Stack | Python 3.8+, Tkinter, FFmpeg, PyInstaller |
+| Stack | Python 3.12, Tkinter, Rust (PyO3), FFmpeg, PyInstaller |
 | Version | 1.0.0 |
 | License | MIT |
 
@@ -67,6 +67,10 @@ discord-video-compressor/
 │       ├── constants.md         # Tunable constants and Discord limits
 │       └── thai-glossary.md     # Thai-English UI string reference
 ├── tests/                       # pytest unit tests (FFmpeg mocked)
+├── rust/
+│   ├── parse-ffmpeg-time-rs/    # Rust port of parse_ffmpeg_time (PyO3) + 43 cases
+│   └── bench/                   # profiling workloads and inputs
+├── docs/demo/                   # README screenshots
 ├── app.py                       # Main application (GUI + CLI + logic)
 ├── VideoCompressor9MB.spec      # PyInstaller build config
 ├── setup_compress9mb.iss        # Inno Setup installer script
@@ -84,7 +88,8 @@ discord-video-compressor/
 ```bash
 python app.py                              # run GUI mode
 python app.py "path/to/video.mp4"          # run CLI mode
-pyinstaller VideoCompressor9MB.spec        # build executable
+pyinstaller VideoCompressor9MB.spec        # build executable (dist/app.exe)
+rust-anything gate rust/parse-ffmpeg-time-rs  # verify the Rust port
 ```
 
 ---
@@ -153,6 +158,8 @@ When creating or significantly modifying a feature:
 - **Thai-only UI** — see [[docs/reference/thai-glossary]]
 - **FFmpeg required but not in repo** — see [[docs/integrations/ffmpeg]]
 - **Bitrate formula is approximate** — output may vary; see [[docs/reference/constants]]
+- **Context menu is video-only** — never register under `*`; see [[docs/integrations/shell-extension]]
+- **Videos over 5 minutes ask first** — `confirm_long_video()` in both GUI and CLI paths
 
 ---
 
